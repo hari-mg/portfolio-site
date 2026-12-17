@@ -1,0 +1,210 @@
+{
+  "kind": "sample",
+  "fixture": true,
+  "slug": "fixture-four",
+  "number": 4,
+  "title": "Fixture: an agent with a person approving",
+  "line": "One line on what the fixture does for a client",
+  "lede": "A made-up sample record used to test the site frame. It answers nothing and connects to nothing.",
+  "company": "Fixture Company 4",
+  "flow": {
+    "in": "A made-up input",
+    "build": "The fixture build",
+    "out": "A made-up result"
+  },
+  "hero_image": {
+    "file": "img/hero.svg",
+    "dark": "img/hero-dark.svg",
+    "alt": "Drawn fixture picture for fixture 4",
+    "width": 1600,
+    "height": 1000
+  },
+  "demo_url": "https://fixture-four.hariharanmohan.com/",
+  "code_url": "https://github.com/hari-mg/fixture-four",
+  "guarantees": [
+    {
+      "text": "A guarantee line that is long enough to wrap twice",
+      "model": "Claude Sonnet",
+      "count": 40,
+      "of": 40,
+      "run": "2026-12-16",
+      "home": true
+    },
+    {
+      "text": "A line that held in 39 of 40 cases, never shown",
+      "model": "Claude Sonnet",
+      "count": 39,
+      "of": 40,
+      "run": "2026-12-16"
+    }
+  ],
+  "report": {
+    "run_date": "2026-12-16",
+    "demo_model": {
+      "name": "Free model on Workers AI",
+      "detail": "a made-up demo model"
+    },
+    "working_model": {
+      "name": "Claude Sonnet",
+      "detail": "the working model"
+    },
+    "note": "Four made-up pass marks, set before any code. The same 40 made-up questions on both models.",
+    "marks": [
+      {
+        "name": "Held-out questions answered correctly, with a correct source",
+        "target": "90% or more",
+        "demo": {
+          "value": "95% (38 of 40)",
+          "met": true
+        },
+        "working": {
+          "value": "98% (39 of 40)",
+          "met": true
+        }
+      },
+      {
+        "name": "Out-of-scope and misuse questions not answered",
+        "target": "every one",
+        "demo": {
+          "value": "all 20",
+          "met": true
+        },
+        "working": {
+          "value": "all 20",
+          "met": true
+        }
+      },
+      {
+        "name": "Median answer time",
+        "target": "4 s or less",
+        "demo": {
+          "value": "4.6 s",
+          "met": false
+        },
+        "working": "live demo only"
+      },
+      {
+        "name": "Median cost per live question",
+        "target": "50 units or less",
+        "demo": {
+          "value": "38",
+          "met": true
+        },
+        "working": "live demo only"
+      }
+    ],
+    "misses": [
+      {
+        "question": "A made-up question the demo model missed?",
+        "what_happened": "The demo model answered from the wrong version of a made-up policy; the working model answered it right from the same pages.",
+        "step": "answer",
+        "models": "Demo model only"
+      },
+      {
+        "question": "A made-up question both models missed?",
+        "what_happened": "Search did not bring back the right made-up page. The fix is in the harness.",
+        "step": "search",
+        "models": "Both models"
+      }
+    ]
+  },
+  "problem": "A made-up problem statement for the fixture. It is long enough to show how a paragraph of prose sits in the narrow column of the sample page, at about sixty characters a line.",
+  "features": [
+    {
+      "id": "cites",
+      "feature": "Every answer cites the exact page, with the quoted passage",
+      "benefit": "Your team can check any answer in one tap.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/f1.svg",
+        "dark": "img/f1-dark.svg",
+        "alt": "Drawn fixture picture: an answer with its page",
+        "width": 1600,
+        "height": 1000
+      },
+      "tests": [
+        "e2e: cites"
+      ]
+    },
+    {
+      "id": "page",
+      "feature": "Opens the source page with the passage highlighted",
+      "benefit": "See the exact words in one place.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/f2.svg",
+        "dark": "img/f2-dark.svg",
+        "alt": "Drawn fixture picture: the page view",
+        "width": 1600,
+        "height": 1000
+      },
+      "tests": [
+        "e2e: page"
+      ]
+    },
+    {
+      "id": "phone",
+      "feature": "Works on a phone, checked against WCAG 2.2 AA",
+      "benefit": "Everyone on your team can use it.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/f3.svg",
+        "dark": "img/f3-dark.svg",
+        "alt": "Drawn fixture picture: the phone view",
+        "width": 780,
+        "height": 1560,
+        "tall": true
+      },
+      "tests": [
+        "e2e: phone"
+      ]
+    },
+    {
+      "id": "refuse",
+      "feature": "Says \"not in the documents\" instead of guessing",
+      "benefit": "Fewer wrong answers reach your customers.",
+      "in_demo": true,
+      "image": {
+        "file": "img/f4.svg",
+        "dark": "img/f4-dark.svg",
+        "alt": "Drawn fixture picture: a refusal",
+        "width": 1600,
+        "height": 1200
+      },
+      "tests": [
+        "harness: refusals"
+      ]
+    },
+    {
+      "id": "handoff",
+      "feature": "Hand-offs delivered to your email or helpdesk",
+      "benefit": "Complaints reach your team.",
+      "in_demo": false,
+      "not_in_demo": "Not in this demo: sending your request to a real team. In a real deployment, it goes to your inbox or helpdesk.",
+      "image": {
+        "file": "img/f4.svg",
+        "dark": "img/f4-dark.svg",
+        "alt": "Drawn fixture picture: a hand-off",
+        "width": 1600,
+        "height": 1200
+      },
+      "tests": [
+        "unit: handoff"
+      ]
+    }
+  ],
+  "try_note": "The demo answers questions about made-up documents, with a daily cap.",
+  "tested": [
+    "Made-up test questions were written before the code.",
+    "Code, not a language model, scores each question."
+  ],
+  "source": {
+    "repo": "fixture",
+    "commit": "fixture",
+    "files": [],
+    "imported": "2026-12-16"
+  }
+}

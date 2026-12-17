@@ -1,0 +1,15 @@
+// Test only: the site's wrangler.jsonc with the preview build as its files, served by wrangler's local server on port
+// 8096 for e2e/wrangler.spec.ts. Nothing else differs; e2e/wrangler.spec.ts checks that against wrangler.jsonc.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "hariharanmohan-site",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "../dist-preview",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false
+}

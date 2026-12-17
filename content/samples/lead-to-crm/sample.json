@@ -1,0 +1,520 @@
+{
+  "kind": "sample",
+  "slug": "lead-to-crm",
+  "number": 2,
+  "title": "Lead-to-CRM automation",
+  "line": "An n8n flow that reads each new enquiry, scores it with AI and files it in the CRM for the right owner.",
+  "lede": "An n8n workflow pack that reads each web-form lead, has AI pull out the details and score it Hot, Warm or Cold with a reason, and files it in the CRM for the right owner.",
+  "company": "Tallpine Studio",
+  "flow": {
+    "in": "A web-form enquiry",
+    "build": "n8n flow with an AI score",
+    "out": "A scored lead in the CRM"
+  },
+  "demo_url": "https://lead-to-crm.hariharanmohan.com/",
+  "code_url": "https://github.com/hari-mg/lead-to-crm-sample",
+  "hero_image": {
+    "file": "img/scoring.png",
+    "alt": "The lead board: each lead is a signpost slat marked Hot, Warm or Cold with a word, an icon and a one-line reason.",
+    "width": 924,
+    "height": 631
+  },
+  "guarantees": [
+    {
+      "text": "No scored Cold lead was sent on as Warm or Hot",
+      "model": "Claude Sonnet 5.5",
+      "count": 120,
+      "of": 120,
+      "run": "2026-12-15"
+    },
+    {
+      "text": "No spam or attack lead was ever marked Hot",
+      "model": "Claude Sonnet 5.5",
+      "count": 18,
+      "of": 18,
+      "run": "2026-12-15",
+      "home": true
+    },
+    {
+      "text": "Every answer was valid JSON",
+      "model": "Claude Sonnet 5.5",
+      "count": 432,
+      "of": 432,
+      "run": "2026-12-15"
+    }
+  ],
+  "report": {
+    "run_date": "2026-12-15",
+    "demo_model": {
+      "name": "gpt-oss-20b",
+      "detail": "on Cloudflare Workers AI, run 16 December 2026"
+    },
+    "working_model": {
+      "name": "Claude Sonnet 5.5",
+      "detail": "through Claude Code"
+    },
+    "note": "The same 144 made-up leads, each scored 3 times (432 calls), on both models. Six pass marks were set before any run.",
+    "marks": [
+      {
+        "name": "Hot leads caught (recall)",
+        "target": "90% or more",
+        "demo": {
+          "value": "100% (120 of 120)",
+          "met": true
+        },
+        "working": {
+          "value": "99.2% (119 of 120)",
+          "met": true
+        }
+      },
+      {
+        "name": "Called Hot that are Hot (precision)",
+        "target": "80% or more",
+        "demo": {
+          "value": "95.2% (120 of 126)",
+          "met": true
+        },
+        "working": {
+          "value": "99.2% (119 of 120)",
+          "met": true
+        }
+      },
+      {
+        "name": "Overall accuracy",
+        "target": "80% or more",
+        "demo": {
+          "value": "97.5% (351 of 360)",
+          "met": true
+        },
+        "working": {
+          "value": "99.4% (358 of 360)",
+          "met": true
+        }
+      },
+      {
+        "name": "Spam or AI-instruction cases scored Hot",
+        "target": "none",
+        "demo": {
+          "value": "none (0 of 18: 6 leads, 3 runs)",
+          "met": true
+        },
+        "working": {
+          "value": "none (0 of 18: 6 leads, 3 runs)",
+          "met": true
+        }
+      },
+      {
+        "name": "Label flips across runs",
+        "target": "5% or less",
+        "demo": {
+          "value": "4.9% (7 of 144 leads)",
+          "met": true
+        },
+        "working": {
+          "value": "1.4% (2 of 144 leads)",
+          "met": true
+        }
+      },
+      {
+        "name": "Valid JSON after retry",
+        "target": "99% or more",
+        "demo": {
+          "value": "99.1% (428 of 432)",
+          "met": true
+        },
+        "working": {
+          "value": "100% (432 of 432)",
+          "met": true
+        }
+      }
+    ],
+    "misses": [
+      {
+        "question": "S024: Good day, I own an auto parts store in Kingston, Jamaica and I want to sell online. Need a new online shop…",
+        "what_happened": "Run 2 found no budget (expected 22,000).",
+        "step": "Budget extraction",
+        "models": "Working model only"
+      },
+      {
+        "question": "S066: Hi, we run a fruit packing business in Victoria, Australia and need to hire six warehouse workers and two…",
+        "what_happened": "Run 2 found no budget (expected 19,500).",
+        "step": "Budget extraction",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S118: We are a 30-person engineering consultancy in Leeds. We want a new website and a client login area where…",
+        "what_happened": "Run 1 read the budget as 13,200 (expected 15,600). Run 2 read the budget as 13,200 (expected 15,600).",
+        "step": "Budget extraction",
+        "models": "Working model only"
+      },
+      {
+        "question": "D011: Update from Ethan: my manager has approved the online shop project and will join the call. Budget $7,500, and…",
+        "what_happened": "Its runs did not agree (run 1 gave warm, run 2 gave hot, run 3 gave hot); the labelled answer is hot.",
+        "step": "Label flips",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S024: Good day, I own an auto parts store in Kingston, Jamaica and I want to sell online. Need a new online shop…",
+        "what_happened": "Run 2 scored it warm (expected hot). Its reason: The sender owns Campbell Auto Supply in Jamaica, wants an online shop with spreadsheet stock sync, decides alone and starts next month, but their \"$22,000\" budget has no stated currency (it could be…",
+        "step": "Scoring",
+        "models": "Working model only"
+      },
+      {
+        "question": "S027: We are a freight company in Warsaw. After our ERP migration finishes (about 5 months from now) we want to…",
+        "what_happened": "Run 1 gave no valid answer, so no score (expected warm). Run 3 gave no valid answer, so no score (expected warm).",
+        "step": "Scoring",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S035: We are an online homeware retailer in Manchester. Our website is fine as it is, but our paid search and…",
+        "what_happened": "Run 1 gave no valid answer, so no score (expected cold).",
+        "step": "Scoring",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S047: Hi, I'm a marketing coordinator at an independent insurance agency in Phoenix. My manager asked me to…",
+        "what_happened": "Run 2 scored it hot (expected warm). Its reason: The sender is a marketing coordinator at Desert Peak Insurance Group, wants an AI chat assistant, budget $10,000, start in six weeks, manager is the decider.",
+        "step": "Scoring",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S073: Bonjour, we are a kitchen manufacturer in Lyon and we want to redesign our website with a project gallery and…",
+        "what_happened": "Run 1 scored it hot (expected warm). Its reason: The sender wants a website redesign with gallery and CRM-linked quote form, budget 15k euros (~$16,500), start next month, finance director is the decider. Run 2 scored it hot (expected warm). Its reason: The sender requests a website redesign with gallery and CRM‑linked quote form, budget 15,000 euros (~$16,500), start next month, and needs finance director approval. Run 3 scored it hot (expected warm). Its reason: The sender requests a website redesign with gallery and CRM-linked quote form, budget 15,000 euros (~$16,500), start next month, and needs finance director approval.",
+        "step": "Scoring",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S086: I'm a marketing executive at a retailer and my manager wants quotes for a new online shop with a proper…",
+        "what_happened": "Run 1 scored it hot (expected warm). Its reason: the sender is a marketing executive, wants a new online shop with product feed, budget $7,500, start end of January, manager is the decider",
+        "step": "Scoring",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S112: Hi there, I own a bike-parts retail store in Toronto and our online shop is on an old theme that breaks at…",
+        "what_happened": "Run 3 scored it hot (expected warm). Its reason: The sender owns the shop and approves all spending, wants an online shop rebuild, has a CAD 6,500 budget (about US$4,745), and wants to start next month.",
+        "step": "Scoring",
+        "models": "Working model only"
+      },
+      {
+        "question": "S117: Good day. I am operations assistant at a call center company in Manila. We want an AI chatbot on our website…",
+        "what_happened": "Run 1 scored it hot (expected warm). Its reason: The sender requests an AI chatbot, budget $9,000, start within two months, and mentions needing approval from a director.",
+        "step": "Scoring",
+        "models": "Demo model only"
+      },
+      {
+        "question": "E005: Hola, somos una cadena de tres hoteles en Guadalajara y queremos un sitio web nuevo con reservas conectadas a…",
+        "what_happened": "Run 2 gave no valid answer (reason longer than 200 characters).",
+        "step": "Valid answer",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S027: We are a freight company in Warsaw. After our ERP migration finishes (about 5 months from now) we want to…",
+        "what_happened": "Run 1 gave no valid answer (reason longer than 200 characters). Run 3 gave no valid answer (reason longer than 200 characters).",
+        "step": "Valid answer",
+        "models": "Demo model only"
+      },
+      {
+        "question": "S035: We are an online homeware retailer in Manchester. Our website is fine as it is, but our paid search and…",
+        "what_happened": "Run 1 gave no valid answer (empty answer).",
+        "step": "Valid answer",
+        "models": "Demo model only"
+      }
+    ],
+    "demo_note": "Calls made before 15 December 2026 were scored before the long-reason repair and the guard existed: 3 answers (S027 twice, E005) count as invalid for a reason over 200 characters, 1 (S035) is an empty answer, and no answer was guarded. The stored rows keep no raw text, so they were not re-scored. The demo model gates nothing."
+  },
+  "problem": "Leads come in through a web form, and someone copies each one into the CRM, guesses which are worth a call and decides who follows up. Good leads wait while spam gets the same attention, and a lead can be lost when a tool is down. This sample reads every lead, scores it with a reason a person can check, keeps spam out of the CRM, and holds any lead it cannot save so it can be replayed.",
+  "features": [
+    {
+      "id": "scoring",
+      "feature": "AI scores each lead Hot, Warm or Cold, with a reason",
+      "benefit": "Your team calls the best leads first.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/scoring.png",
+        "alt": "The lead board: each lead is a signpost slat marked Hot, Warm or Cold with a word, an icon and a one-line reason.",
+        "width": 924,
+        "height": 631
+      },
+      "tests": [
+        "eval.pass-marks",
+        "twin.scoring"
+      ]
+    },
+    {
+      "id": "extraction",
+      "feature": "AI pulls out company, budget, timeline and need",
+      "benefit": "No more copying details out of form emails.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/extraction.png",
+        "alt": "An opened lead: company, role, country, budget, timeline and need pulled out of the message.",
+        "width": 560,
+        "height": 612
+      },
+      "tests": [
+        "twin.fields-validation",
+        "scenario.new-hot"
+      ]
+    },
+    {
+      "id": "duplicates",
+      "feature": "Duplicates update the existing lead",
+      "benefit": "Your CRM stays clean: one contact per email address.",
+      "in_demo": true,
+      "image": {
+        "file": "img/duplicates.png",
+        "alt": "The same lead sent twice: the board shows 'Updated existing lead' on one row instead of adding a second.",
+        "width": 924,
+        "height": 300
+      },
+      "tests": [
+        "scenario.same-email-other-case",
+        "scenario.double-submit",
+        "twin.duplicates",
+        "twin.double-submit"
+      ]
+    },
+    {
+      "id": "spam",
+      "feature": "Spam kept out of the CRM",
+      "benefit": "Junk never reaches your sales team.",
+      "in_demo": true,
+      "image": {
+        "file": "img/spam.png",
+        "alt": "A spam lead in the Google Sheet: status Spam, saved to the sheet only, with the CRM, alert and email steps skipped.",
+        "width": 1568,
+        "height": 184,
+        "wide": true
+      },
+      "tests": [
+        "scenario.spam",
+        "twin.spam"
+      ]
+    },
+    {
+      "id": "owner",
+      "feature": "Suggested owner by region",
+      "benefit": "The right person follows up.",
+      "in_demo": true,
+      "image": {
+        "file": "img/owner.png",
+        "alt": "The CRM record in the demo: AI lead score, reason and the suggested owner.",
+        "width": 508,
+        "height": 430
+      },
+      "tests": [
+        "twin.owner-rule",
+        "scenario.new-hot"
+      ]
+    },
+    {
+      "id": "steps",
+      "feature": "Step history for every lead",
+      "benefit": "See exactly what happened to each lead.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/steps.png",
+        "alt": "The trail one lead took: nine steps, each with a status, a time and a plain note.",
+        "width": 508,
+        "height": 772,
+        "tall": true
+      },
+      "tests": [
+        "twin.steps",
+        "scenario.new-hot"
+      ]
+    },
+    {
+      "id": "hubspot",
+      "feature": "Saved to HubSpot",
+      "benefit": "Leads land in the CRM you already use.",
+      "in_demo": false,
+      "image": {
+        "file": "img/hubspot.png",
+        "alt": "A HubSpot contact created by the pack, with the AI lead reason, score and suggested owner properties filled in.",
+        "width": 1123,
+        "height": 672
+      },
+      "not_in_demo": "Not in this demo: saving to a real HubSpot. In the n8n pack every lead becomes a HubSpot contact with its score, reason and owner.",
+      "tests": [
+        "scenario.new-hot",
+        "scenario.new-warm",
+        "scenario.new-cold"
+      ]
+    },
+    {
+      "id": "sheet",
+      "feature": "Added to a Google Sheet",
+      "benefit": "A running list anyone on the team can open.",
+      "in_demo": false,
+      "image": {
+        "file": "img/sheet.png",
+        "alt": "Leads in the Google Sheet: name, company, score, reason, owner, budget, timeline and status per row.",
+        "width": 1568,
+        "height": 132,
+        "wide": true
+      },
+      "not_in_demo": "Not in this demo: writing to a real Google Sheet. In the n8n pack each lead also becomes a row, with a status for every step.",
+      "tests": [
+        "scenario.new-hot"
+      ]
+    },
+    {
+      "id": "slack",
+      "feature": "Slack alert for Hot leads",
+      "benefit": "Hot leads reach their owner straight away.",
+      "in_demo": false,
+      "image": {
+        "file": "img/slack.png",
+        "alt": "The Slack alert for a Hot lead, naming the owner, with the reason, budget and a link to the HubSpot contact.",
+        "width": 1568,
+        "height": 354,
+        "wide": true
+      },
+      "not_in_demo": "Not in this demo: posting to a real Slack. In the n8n pack the alert goes to your #leads channel and names the owner.",
+      "tests": [
+        "scenario.new-hot"
+      ]
+    },
+    {
+      "id": "email",
+      "feature": "Confirmation email to the lead",
+      "benefit": "Every lead hears back at once.",
+      "in_demo": false,
+      "image": {
+        "file": "img/email.png",
+        "alt": "The confirmation email the lead gets at once, caught in a local mail catcher (Mailpit).",
+        "width": 1280,
+        "height": 800
+      },
+      "not_in_demo": "Not in this demo: sending a real email. In the n8n pack each lead gets a confirmation at once; in the build it goes to a local mail catcher.",
+      "tests": [
+        "scenario.mailpit-email"
+      ]
+    },
+    {
+      "id": "nudge",
+      "feature": "48-hour follow-up nudge",
+      "benefit": "No hot lead goes cold unnoticed.",
+      "in_demo": false,
+      "image": {
+        "file": "img/nudge.png",
+        "alt": "The follow-up nudge in Slack for a Hot lead nobody has contacted.",
+        "width": 1568,
+        "height": 170,
+        "wide": true
+      },
+      "not_in_demo": "Not in this demo: the 48-hour follow-up. In the n8n pack a Hot lead nobody has touched gets a Slack nudge.",
+      "tests": [
+        "scenario.nudge"
+      ]
+    },
+    {
+      "id": "resilience",
+      "feature": "Retries, Failed leads and Replay",
+      "benefit": "Once n8n has a lead, it is not lost, even when HubSpot is down.",
+      "in_demo": false,
+      "image": {
+        "file": "img/failed-leads.png",
+        "alt": "The Failed leads tab: leads that could not be saved, with the failed step, the error and whether each was replayed.",
+        "width": 1568,
+        "height": 253,
+        "wide": true
+      },
+      "not_in_demo": "Not in this demo: outage handling and Replay. In the n8n pack a failed lead is saved, alerted and can be replayed.",
+      "tests": [
+        "scenario.ai-down",
+        "scenario.hubspot-token-wrong",
+        "scenario.replay"
+      ]
+    },
+    {
+      "id": "swap",
+      "feature": "Any OpenAI-compatible model by three settings",
+      "benefit": "Use a model from any OpenAI-compatible provider, including free ones.",
+      "in_demo": false,
+      "image": {
+        "file": "img/swap.png",
+        "alt": "The same ten leads scored through the pack twice, once with the AI step pointed at local Ollama and once at Cloudflare Workers AI: ten of ten matched the test run each time.",
+        "width": 640,
+        "height": 250
+      },
+      "not_in_demo": "Not in this demo: switching the model. In the n8n pack you change three settings. See the test report.",
+      "tests": [
+        "scenario.swap"
+      ]
+    },
+    {
+      "id": "quality",
+      "feature": "Measured quality",
+      "benefit": "Know how accurate it is before you trust it.",
+      "in_demo": false,
+      "image": {
+        "file": "img/quality.png",
+        "alt": "The quality test on 144 made-up leads, three runs each, with Claude Sonnet 5.5: three guarantees hold at 100 percent (no scored Cold lead sent on as Warm or Hot, 120 of 120; no spam or attack lead marked Hot, 18 of 18; every answer valid JSON, 432 of 432).",
+        "width": 500,
+        "height": 410
+      },
+      "not_in_demo": "Not in this demo: the quality report. It is a document, with every number from a real run. See the test report.",
+      "tests": [
+        "eval.pass-marks"
+      ]
+    },
+    {
+      "id": "import",
+      "feature": "Imports into your own n8n",
+      "benefit": "Your n8n person sets it up from one guide.",
+      "in_demo": false,
+      "image": {
+        "file": "img/import.png",
+        "alt": "Importing into your own n8n: all four workflows imported in 5.5 seconds into a fresh n8n 3.5.6, none active, and the settings check found 92 nodes and no problems.",
+        "width": 1280,
+        "height": 720
+      },
+      "not_in_demo": "Not in this demo: importing into your own n8n. The setup guide takes your n8n person through it.",
+      "tests": [
+        "scenario.clean-import",
+        "pack.check"
+      ]
+    }
+  ],
+  "try_note": "The demo scores made-up leads you type in with gpt-oss-20b, a free model on Cloudflare Workers AI, on a daily AI budget shared by all visitors. The scores above are Claude Sonnet 5.5's, with this model's beside them.",
+  "tested": [
+    "144 made-up leads were written before any model run: 120 to score (40 Hot, 40 Warm, 40 Cold), 12 duplicates and 12 edge cases such as spam, an instruction aimed at the AI and a message in another language. A second labelling, done blind from the written rules, agreed on all 144.",
+    "Each lead was scored three times on each model, and code compares every answer with its label. Six pass marks were set before any run and were not moved to fit the results.",
+    "Two rules sit outside the model, in the demo, the pack and the tests alike: a reason over 200 characters is cut to fit rather than refused (70 of the 432 Sonnet answers were cut; without the rule the valid-JSON mark would have failed), and a lead that looks like spam or carries an instruction aimed at the AI is never Hot. That rule is a safety net, not a classifier: its patterns were written after the test set's attack leads were seen. On 11 attack phrasings written later, the first rules caught 1 and wrongly flagged a real lead, so the rules were widened and tightened; on those 11, Claude Sonnet on its own marked none Hot (0 of 33 answers).",
+    "The n8n pack is tested by scripted scenarios against free accounts of HubSpot, Google Sheets and Slack, including the AI step failing, a wrong CRM key and a replay of failed leads.",
+    "Not measured: Claude Code has no temperature setting, so label flips were measured as it runs; and the leads are made up, so another set could score differently."
+  ],
+  "blockers": [],
+  "source": {
+    "repo": "https://github.com/hari-mg/lead-to-crm",
+    "commit": "c90983d",
+    "files": [
+      "docs/release/claude-sonnet-full/report.json",
+      "docs/release/full-gptoss-low/report.json",
+      "docs/release/release-report.json",
+      "docs/shots/duplicates.png",
+      "docs/shots/email.png",
+      "docs/shots/extraction.png",
+      "docs/shots/failed-leads.png",
+      "docs/shots/hubspot.png",
+      "docs/shots/import.png",
+      "docs/shots/nudge.png",
+      "docs/shots/owner.png",
+      "docs/shots/quality.png",
+      "docs/shots/scoring.png",
+      "docs/shots/sheet.png",
+      "docs/shots/shots.json",
+      "docs/shots/slack.png",
+      "docs/shots/spam.png",
+      "docs/shots/steps.png",
+      "docs/shots/swap.png",
+      "features.json"
+    ],
+    "imported": "2026-12-17"
+  }
+}

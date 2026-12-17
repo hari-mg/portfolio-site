@@ -1,0 +1,482 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hariharanmohan.com/schema/sample.schema.json",
+  "title": "Sample record (SPEC.md section 5)",
+  "description": "One record per sample or case study. The import writes it; the build reads only it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "slug",
+    "title",
+    "line",
+    "lede",
+    "company",
+    "flow",
+    "hero_image",
+    "problem",
+    "features",
+    "tested",
+    "source"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "sample",
+        "case-study"
+      ]
+    },
+    "fixture": {
+      "type": "boolean",
+      "description": "Made-up test record; never built into a release"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 60
+    },
+    "line": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 110,
+      "description": "One line under the title in the viewer"
+    },
+    "lede": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 220
+    },
+    "company": {
+      "type": "string",
+      "minLength": 2,
+      "description": "The made-up company, named in the label"
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "in",
+        "build",
+        "out"
+      ],
+      "properties": {
+        "in": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "build": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "out": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "hero_image": {
+      "$ref": "#/$defs/image"
+    },
+    "demo_url": {
+      "type": "string",
+      "pattern": "^https://[a-z0-9-]+\\.hariharanmohan\\.com(/.*)?$"
+    },
+    "code_url": {
+      "type": "string",
+      "pattern": "^https://github\\.com/hari-mg/[A-Za-z0-9._-]+(/.*)?$"
+    },
+    "guarantees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "model",
+          "count",
+          "of",
+          "run"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 70
+          },
+          "model": {
+            "type": "string",
+            "minLength": 2
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "of": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "home": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_date",
+        "demo_model",
+        "working_model",
+        "note",
+        "marks",
+        "misses"
+      ],
+      "properties": {
+        "run_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "demo_model": {
+          "$ref": "#/$defs/model"
+        },
+        "working_model": {
+          "$ref": "#/$defs/model"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 10
+        },
+        "marks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "target",
+              "demo",
+              "working"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 3
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              },
+              "demo": {
+                "$ref": "#/$defs/result"
+              },
+              "working": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/result"
+                  },
+                  {
+                    "const": "live demo only"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "misses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "question",
+              "what_happened",
+              "step",
+              "models"
+            ],
+            "properties": {
+              "question": {
+                "type": "string",
+                "minLength": 5
+              },
+              "what_happened": {
+                "type": "string",
+                "minLength": 10
+              },
+              "step": {
+                "type": "string",
+                "minLength": 2
+              },
+              "models": {
+                "enum": [
+                  "Demo model only",
+                  "Working model only",
+                  "Both models"
+                ]
+              }
+            }
+          }
+        },
+        "demo_note": {
+          "type": "string",
+          "minLength": 10,
+          "description": "A note on the demo model's run, shown under the table"
+        }
+      }
+    },
+    "problem": {
+      "type": "string",
+      "minLength": 20
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "feature",
+          "benefit",
+          "in_demo",
+          "tests"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "feature": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 160
+          },
+          "benefit": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "in_demo": {
+            "type": "boolean"
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "Shown large, with its picture beside it"
+          },
+          "image": {
+            "$ref": "#/$defs/image"
+          },
+          "video": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "seconds"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "not_in_demo": {
+            "type": "string",
+            "pattern": "^Not in this demo: "
+          },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 2
+            }
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "image"
+            ]
+          },
+          {
+            "required": [
+              "video"
+            ]
+          }
+        ],
+        "if": {
+          "properties": {
+            "in_demo": {
+              "const": false
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "not_in_demo"
+          ]
+        }
+      }
+    },
+    "try_note": {
+      "type": "string"
+    },
+    "tested": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 10
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 5
+      },
+      "description": "Why the sample is not ready to list, written by the import; the sample is listed only when this is empty"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "commit",
+        "files",
+        "imported"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{7,40}|fixture)$"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "imported": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "sample"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "number"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "alt",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+        },
+        "dark": {
+          "type": "string",
+          "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 5
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tall": {
+          "type": "boolean",
+          "description": "A phone screenshot, shown narrow"
+        },
+        "wide": {
+          "type": "boolean",
+          "description": "A strip at least four times as wide as tall (a sheet row, an alert), shown across a full row"
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "detail"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "met"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "met": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

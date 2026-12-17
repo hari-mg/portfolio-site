@@ -1,0 +1,17 @@
+node_modules/
+dist/
+_site/
+.wrangler/
+.dev.vars
+.env*
+review-shots/
+.DS_Store
+test-results/
+playwright-report/
+dist-one/
+dist-preview/
+dist-fixtures/
+dist-release/
+.cache/
+.hallmark/
+.release-check/

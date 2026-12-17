@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{%- if robots or samples.preview %}
+<meta name="robots" content="{{ 'noindex' if samples.preview else robots }}">{% endif %}
+<script>(function(){var d=document.documentElement,s=null;d.classList.add('js');try{s=localStorage.getItem('theme')}catch(e){}d.dataset.theme=s==='light'||s==='dark'?s:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/onest-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+{%- if samples.preview %}
+<p class="label" data-preview>Preview with real sample content. Samples that are not live yet are shown here; this build is never released.</p>{% endif %}
+{%- if label %}
+<p class="label">{{ label }}</p>{% endif %}
+<div class="top">
+<a class="mark" href="/">{{ site.name }}</a>
+<nav aria-label="Main">{% for item in nav %}{#- "Work" points at the samples section, which exists only once a sample is listed. #}{% if item.href and not (item.work and not samples.count) %}<a href="{{ item.href }}"{% if item.cls %} class="{{ item.cls }}"{% endif %}>{{ item.text }}</a>{% endif %}{% endfor %}</nav>
+<label class="theme"><span>Theme</span><select id="theme" name="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</div>
+</header>
+<main id="main">
+{{ content | safe }}
+</main>
+<footer class="foot">
+{%- if footHire %}
+<p class="hire">{{ site.hire }}</p>{% endif %}
+<p class="fine">{{ site.fine }}</p>
+{%- if site.analyticsToken %}
+<p class="fine">{{ site.privacy }}</p>{% endif %}
+{%- if site.codeUrl %}
+<p class="fine"><a class="link" href="{{ site.codeUrl }}">How this site is built</a></p>{% endif %}
+</footer>
+<script src="/assets/site.js" defer></script>
+{%- if site.analyticsToken %}
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.analyticsToken }}"}'></script>{% endif %}
+</body>
+</html>

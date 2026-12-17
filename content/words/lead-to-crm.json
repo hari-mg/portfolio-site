@@ -1,0 +1,35 @@
+{
+  "_note": "The site's words for sample 2 (SPEC.md section 5). Facts come from the sample's own files: lead-to-crm/SPEC.md sections 1, 6.7, 6.8 (the two harness rules and their limits) and 6.11, and lead-to-crm/HANDOFF.md (the blind labelling, 0 of 144 disagreements; the release run's limits). Numbers in report_note are filled from the report at import. Alt texts come from its docs/shots/shots.json. demo_url and code_url added 2026-12-17, once each answered live; try_note names the demo model as the demo's /api/config does (demo_model).",
+  "slug": "lead-to-crm",
+  "number": 2,
+  "title": "Lead-to-CRM automation",
+  "demo_url": "https://lead-to-crm.hariharanmohan.com/",
+  "code_url": "https://github.com/hari-mg/lead-to-crm-sample",
+  "line": "An n8n flow that reads each new enquiry, scores it with AI and files it in the CRM for the right owner.",
+  "lede": "An n8n workflow pack that reads each web-form lead, has AI pull out the details and score it Hot, Warm or Cold with a reason, and files it in the CRM for the right owner.",
+  "company": "Tallpine Studio",
+  "flow": {
+    "in": "A web-form enquiry",
+    "build": "n8n flow with an AI score",
+    "out": "A scored lead in the CRM"
+  },
+  "hero": {
+    "feature": "scoring"
+  },
+  "featured": [
+    "scoring",
+    "extraction",
+    "steps"
+  ],
+  "home_guarantee": "no_attack_hot",
+  "report_note": "The same {leads} made-up leads, each scored {runs} times ({calls} calls), on both models. Six pass marks were set before any run.",
+  "problem": "Leads come in through a web form, and someone copies each one into the CRM, guesses which are worth a call and decides who follows up. Good leads wait while spam gets the same attention, and a lead can be lost when a tool is down. This sample reads every lead, scores it with a reason a person can check, keeps spam out of the CRM, and holds any lead it cannot save so it can be replayed.",
+  "tested": [
+    "144 made-up leads were written before any model run: 120 to score (40 Hot, 40 Warm, 40 Cold), 12 duplicates and 12 edge cases such as spam, an instruction aimed at the AI and a message in another language. A second labelling, done blind from the written rules, agreed on all 144.",
+    "Each lead was scored three times on each model, and code compares every answer with its label. Six pass marks were set before any run and were not moved to fit the results.",
+    "Two rules sit outside the model, in the demo, the pack and the tests alike: a reason over 200 characters is cut to fit rather than refused (70 of the 432 Sonnet answers were cut; without the rule the valid-JSON mark would have failed), and a lead that looks like spam or carries an instruction aimed at the AI is never Hot. That rule is a safety net, not a classifier: its patterns were written after the test set's attack leads were seen. On 11 attack phrasings written later, the first rules caught 1 and wrongly flagged a real lead, so the rules were widened and tightened; on those 11, Claude Sonnet on its own marked none Hot (0 of 33 answers).",
+    "The n8n pack is tested by scripted scenarios against free accounts of HubSpot, Google Sheets and Slack, including the AI step failing, a wrong CRM key and a replay of failed leads.",
+    "Not measured: Claude Code has no temperature setting, so label flips were measured as it runs; and the leads are made up, so another set could score differently."
+  ],
+  "try_note": "The demo scores made-up leads you type in with gpt-oss-20b, a free model on Cloudflare Workers AI, on a daily AI budget shared by all visitors. The scores above are Claude Sonnet 5.5's, with this model's beside them."
+}

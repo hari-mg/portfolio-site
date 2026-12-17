@@ -1,0 +1,59 @@
+---
+layout: base.njk
+permalink: /
+footHire: true
+nav:
+  - { href: "#work", text: "Work", work: true }
+  - { href: "#how", text: "How I work" }
+  - { href: "#about", text: "About" }
+eleventyComputed:
+  title: "{{ site.title }}"
+  description: "Hariharan Mohan, AI product builder: AI samples, each designed, built and tested, with live demos and code."
+---
+{%- from "macros.njk" import pic, flow with context -%}
+{%- set S = samples -%}
+<section class="hero view">
+<div class="who">
+<h1>{{ site.name }}</h1>
+<p class="role">{{ site.role }}</p>
+<p class="does">{{ site.does }}</p>
+<p class="acts">{% if S.count %}<a class="btn" href="#work">See the sample{{ S.plural }}</a>{% endif %}<a class="link" href="#how">How I work</a></p>
+</div>
+<div class="fx" role="group" aria-label="Four facts; open one for the detail">
+{%- if S.count %}
+<details name="facts" open><summary><b>Builds</b><span>{{ S.countWord }} AI sample{{ S.plural }}, designed, built and tested</span></summary><p>{% if samples.preview %}The {{ S.countLower }} sample{{ S.plural }} below. Preview: once live, each has a live demo, its code and a full test report.{% elif S.count == 1 %}The sample below, with a live demo, its code and a full test report.{% else %}The {{ S.countLower }} samples below, each with a live demo, its code and a full test report.{% endif %} Also a loan-risk rules engine, built with Claude Code.</p></details>
+{%- endif %}
+{%- for f in site.facts %}
+<details name="facts"{% if not S.count and loop.first %} open{% endif %}><summary><b>{{ f.key }}</b><span>{{ f.line }}</span></summary><p>{{ f.proof }}</p></details>
+{%- endfor %}
+</div>
+</section>
+{%- if S.count %}
+<section id="work" class="block">
+<div class="wh"><h2>{{ S.countWord }} sample{{ S.plural }}</h2><p class="note">{{ site.sampleNote }}</p></div>
+<div class="viewer{% if S.count == 1 %} one{% endif %}">
+{%- if S.count > 1 %}
+<div class="vlist" role="tablist" aria-label="{{ S.countWord }} samples" aria-orientation="vertical">
+{%- for s in S.listed %}
+<button type="button" role="tab" id="tab-{{ s.slug }}" aria-controls="sample-{{ s.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}"><span class="th" aria-hidden="true">{{ pic(s.slug, s.hero_image, alt=false, sizes='160px') }}</span><span class="tt"><span class="no">Sample {{ s.number }}</span><span class="nm">{{ s.title }}</span>{% if s.home %}<span class="tg">{{ s.home.text }}</span>{% endif %}</span></button>
+{%- endfor %}
+</div>
+{%- endif %}
+<div class="stage">
+{%- for s in S.listed %}
+<section class="vp{% if loop.first %} on{% endif %}" id="sample-{{ s.slug }}"{% if S.count > 1 %} data-tab="tab-{{ s.slug }}"{% endif %}>
+<div class="vh2"><p class="no">Sample {{ s.number }}</p><h3><a href="/samples/{{ s.slug }}/"><span>{{ s.title | nw | safe }}</span></a></h3></div>
+<div class="frame">{{ pic(s.slug, s.hero_image, lazy=true, sizes='(max-width: 56.25em) calc(100vw - 48px), 640px') }}</div>
+{{ flow(s.flow) }}
+<div class="vfoot"><p class="ln">{{ s.line }}</p>{% if s.home %}<p class="gu">{{ s.home.text }}</p>{% endif %}
+<p class="lk">{% if s.demo_url %}<a class="link" href="{{ s.demo_url }}">Try the demo</a>{% endif %}<a class="link" href="/samples/{{ s.slug }}/">Case study</a></p></div>
+</section>
+{%- endfor %}
+</div>
+</div>
+</section>
+{%- endif %}
+<section id="how" class="block"><h2>How I work</h2><ul class="how" role="list">
+{%- for h in site.how %}<li><h3>{{ h.h }}</h3><p>{{ h.p }}</p></li>{% endfor %}
+</ul></section>
+<section id="about" class="block about"><h2>About</h2><p>I build AI tools hands-on{% if S.count %}: the sample{{ S.plural }} on this page{% endif %}. {{ site.aboutAfter }}</p></section>

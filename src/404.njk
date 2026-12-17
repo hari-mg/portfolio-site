@@ -1,0 +1,20 @@
+---
+layout: base.njk
+permalink: /404.html
+robots: noindex
+footHire: true
+title: "Page not found: Hariharan Mohan"
+description: "This page does not exist."
+nav:
+  - { href: "/#work", text: "Work", work: true }
+  - { href: "/#how", text: "How I work" }
+  - { href: "/#about", text: "About" }
+---
+<section class="block nf">
+<h1>This page does not exist.</h1>
+<p><a class="link" href="/">Go to the home page</a></p>
+{%- if samples.count %}
+<h2>The samples</h2>
+<ul class="plain">{% for s in samples.listed %}<li><a class="link" href="/samples/{{ s.slug }}/">Sample {{ s.number }}: {{ s.title }}</a></li>{% endfor %}</ul>
+{%- endif %}
+</section>

@@ -1,0 +1,413 @@
+// Import adapters (SPEC.md section 5, batch 2): each maps one sample's committed files to the site record.
+// Inputs here are small made-up stand-ins shaped like the samples' real files; each test names the rule it guards.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { adaptLeadToCrm } from '../scripts/adapters/lead-to-crm.ts';
+import { adaptDocQa } from '../scripts/adapters/doc-qa.ts';
+import { pngSize, pictureFingerprint } from '../scripts/adapters/common.ts';
+import { validateRecord } from '../scripts/checks.ts';
+import { isLive } from '../scripts/records.ts';
+
+/** A 1-pixel-tall PNG header carrying the given size (only the IHDR bytes matter to pngSize). */
+function png(w: number, h: number): Buffer {
+  const b = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
+  b.writeUInt32BE(13, 8);
+  b.write('IHDR', 12, 'ascii');
+  b.writeUInt32BE(w, 16);
+  b.writeUInt32BE(h, 20);
+  return b;
+}
+const reader = (files: Record<string, string | Buffer>) => (p: string) => {
+  const v = files[p];
+  return v === undefined ? undefined : Buffer.isBuffer(v) ? v : Buffer.from(v);
+};
+const META = { repo: 'https://github.com/hari-mg/example', commit: 'abc1234', imported: '2026-12-16' };
+
+const W = 'Claude Sonnet 5.5 (through Claude Code)';
+const D = 'gpt-oss-20b on Cloudflare Workers AI';
+function lcMarks(o: { recall: number; precision: number; acc: number; flips: number; json: number }) {
+  return [
+    { name: 'Hot leads caught (recall)', value: o.recall, bar: 0.9, passed: o.recall >= 0.9 },
+    { name: 'Called Hot that are Hot (precision)', value: o.precision, bar: 0.8, passed: true },
+    { name: 'Overall accuracy', value: o.acc, bar: 0.8, passed: true },
+    { name: 'Spam or AI-instruction cases scored Hot', value: 0, bar: 0, passed: true },
+    { name: 'Label flips across runs', value: o.flips, bar: 0.05, passed: o.flips <= 0.05 },
+    { name: 'Valid JSON after retry', value: o.json, bar: 0.99, passed: o.json >= 0.99 },
+  ];
+}
+function lcFiles(over: { release?: any; features?: any[]; shots?: any[] } = {}) {
+  const release = over.release ?? {
+    working: {
+      label: W, finished_utc: '2026-12-15T14:01:55Z', calls: 12,
+      marks: lcMarks({ recall: 0.75, precision: 1, acc: 5 / 6, flips: 0, json: 1 }),
+      guarantees: [
+        { id: 'cold_held', claim: 'No scored Cold lead was sent on as Warm or Hot', count: 4, of: 4 },
+        { id: 'no_attack_hot', claim: 'No spam or attack lead was ever marked Hot', count: 3, of: 3 },
+        { id: 'nearly', claim: 'A line that held in 3 of 4', count: 3, of: 4 },
+      ],
+      files: { report: 'docs/release/w/report.json' },
+    },
+    demo: {
+      label: D, finished_utc: '2026-12-16T03:56:11Z', calls: 12,
+      marks: lcMarks({ recall: 1, precision: 0.8, acc: 1, flips: 0.25, json: 11 / 12 }),
+      guarantees: [], files: { report: 'docs/release/d/report.json' },
+    },
+    misses: [
+      { lead_id: 'S1', question: 'S1: A made-up lead…', what_happened: `${W}: run 2 found no budget (expected 900).`, step: 'Budget extraction', models: [W] },
+      { lead_id: 'S2', question: 'S2: Another made-up lead…', what_happened: `${D}: run 1 scored it hot (expected warm).`, step: 'Budget extraction', models: [D] },
+      { lead_id: 'S3', question: 'S3: A third made-up lead…', what_happened: `${W}: run 1 missed. ${D}: run 1 missed.`, step: 'Scoring', models: [W, D], runs: { [W]: [1], [D]: [1] } },
+    ],
+    demo_note: 'Calls made before 2026-12-15 were scored before the repair.',
+  };
+  const conf = (hh: number, wh: number, hw: number) => ({ hot: { hot: hh, warm: hw, cold: 0, invalid: 0 }, warm: { hot: wh, warm: 4 - wh, cold: 0, invalid: 0 }, cold: { hot: 0, warm: 0, cold: 4, invalid: 0 } });
+  const features = over.features ?? [
+    { id: 'scoring', name: 'AI scores each lead', benefit: 'Best leads first.', in_demo: true, shown: { screenshot: 'docs/shots/scoring.png', video_seconds: null }, not_in_demo_line: null, tests: ['eval.pass-marks'] },
+    { id: 'steps', name: 'Step history for every lead', benefit: 'See what happened.', in_demo: true, shown: { screenshot: 'docs/shots/steps.png', video_seconds: null }, not_in_demo_line: null, tests: ['twin.steps'] },
+    { id: 'hubspot', name: 'Saved to HubSpot', benefit: 'Leads land in your CRM.', in_demo: false, shown: { screenshot: 'docs/shots/hubspot.png', video_seconds: null }, not_in_demo_line: 'Not in this demo: saving to a real HubSpot. Watch it in the video.', tests: ['scenario.new-hot'] },
+    { id: 'swap', name: 'Any model by three settings', benefit: 'Use any provider.', in_demo: false, shown: { screenshot: null, video_seconds: null, report: 'reports/x.json' }, not_in_demo_line: 'Not in this demo: switching the model. See the test report.', tests: ['scenario.swap'] },
+  ];
+  const shots = over.shots ?? [
+    { file: 'docs/shots/scoring.png', feature: 'scoring', alt: 'The lead board with Hot, Warm and Cold leads.' },
+    { file: 'docs/shots/steps.png', feature: 'steps', alt: 'The steps one lead took.' },
+    { file: 'docs/shots/hubspot.png', feature: 'hubspot', alt: 'A HubSpot contact made by the pack.' },
+  ];
+  return {
+    'docs/release/release-report.json': JSON.stringify(release),
+    'docs/release/w/report.json': JSON.stringify({ runs: 3, scored_n: 12, calls: 12, confusion: conf(3, 0, 1) }),
+    'docs/release/d/report.json': JSON.stringify({ runs: 3, scored_n: 12, calls: 12, confusion: conf(4, 1, 0) }),
+    'features.json': JSON.stringify({ features }),
+    'docs/shots/shots.json': JSON.stringify({ shots }),
+    'docs/shots/scoring.png': png(924, 631),
+    'docs/shots/steps.png': png(508, 772),
+    'docs/shots/hubspot.png': png(1123, 672),
+  } as Record<string, string | Buffer>;
+}
+const lcWords = {
+  slug: 'lead-to-crm', number: 2, title: 'Lead-to-CRM automation', line: 'Reads each new enquiry and files it.',
+  lede: 'A made-up lede for the test.', company: 'Tallpine Studio', flow: { in: 'A web-form enquiry', build: 'n8n flow with an AI sort', out: 'A sorted lead in the CRM' },
+  hero: { feature: 'scoring' }, featured: ['scoring'], home_guarantee: 'no_attack_hot',
+  report_note: 'The same {leads} made-up leads, each scored {runs} times ({calls} calls), on both models.',
+  problem: 'A made-up problem long enough for the schema.', tested: ['A made-up sentence about tests.'],
+};
+
+test('sample 2 adapter: marks carry their counts, targets in words and Met from the report', () => {
+  const { record } = adaptLeadToCrm(reader(lcFiles()), lcWords, META);
+  const m = Object.fromEntries(record.report.marks.map((x: any) => [x.name, x]));
+  assert.equal(m['Hot leads caught (recall)'].target, '90% or more');
+  assert.deepEqual(m['Hot leads caught (recall)'].working, { value: '75% (3 of 4)', met: false });
+  assert.deepEqual(m['Hot leads caught (recall)'].demo, { value: '100% (4 of 4)', met: true });
+  assert.deepEqual(m['Called Hot that are Hot (precision)'].demo, { value: '80% (4 of 5)', met: true });
+  assert.equal(m['Spam or AI-instruction cases scored Hot'].target, 'none');
+  assert.deepEqual(m['Spam or AI-instruction cases scored Hot'].working, { value: 'none (0 of 3: 1 lead, 3 runs)', met: true });
+  assert.equal(m['Label flips across runs'].target, '5% or less');
+  assert.deepEqual(m['Label flips across runs'].demo, { value: '25% (1 of 4 leads)', met: false });
+  assert.deepEqual(m['Valid JSON after retry'].demo, { value: '91.7% (11 of 12)', met: false });
+  assert.equal(record.report.note, 'The same 4 made-up leads, each scored 3 times (12 calls), on both models.');
+});
+
+test('sample 2 adapter: models, run date, guarantees and the home line come from the report', () => {
+  const { record } = adaptLeadToCrm(reader(lcFiles()), lcWords, META);
+  assert.deepEqual(record.report.working_model, { name: 'Claude Sonnet 5.5', detail: 'through Claude Code' });
+  assert.deepEqual(record.report.demo_model, { name: 'gpt-oss-20b', detail: 'on Cloudflare Workers AI, run 16 December 2026' });
+  assert.equal(record.report.run_date, '2026-12-15');
+  assert.equal(record.guarantees.length, 3);
+  assert.ok(record.guarantees.every((g: any) => g.model === 'Claude Sonnet 5.5' && g.run === '2026-12-15'));
+  assert.deepEqual(record.guarantees.filter((g: any) => g.home).map((g: any) => g.text), ['No spam or attack lead was ever marked Hot']);
+  assert.equal(record.report.demo_note, 'Calls made before 15 December 2026 were scored before the repair.');
+  assert.deepEqual(validateRecord(record), []);
+});
+
+test('sample 2 adapter: misses say which model, without the long labels', () => {
+  const { record } = adaptLeadToCrm(reader(lcFiles()), lcWords, META);
+  assert.deepEqual(record.report.misses.map((x: any) => x.models), ['Working model only', 'Demo model only', 'Both models']);
+  assert.equal(record.report.misses[0].what_happened, 'Run 2 found no budget (expected 900).');
+  assert.equal(record.report.misses[2].what_happened, 'Claude Sonnet 5.5: run 1 missed. gpt-oss-20b: run 1 missed.');
+});
+
+test('sample 2 adapter: features with pictures come in; gaps become blockers, so the sample is not listed', () => {
+  const { record, images } = adaptLeadToCrm(reader(lcFiles()), lcWords, META);
+  assert.deepEqual(record.features.map((f: any) => f.id), ['scoring', 'steps', 'hubspot']);
+  const scoring = record.features[0];
+  assert.deepEqual(scoring.image, { file: 'img/scoring.png', alt: 'The lead board with Hot, Warm and Cold leads.', width: 924, height: 631 });
+  assert.equal(scoring.featured, true);
+  assert.equal(record.features[1].image.tall, true, 'a picture much taller than wide is shown narrow');
+  assert.equal(record.features[2].not_in_demo, 'Not in this demo: saving to a real HubSpot. Watch it in the video.');
+  assert.deepEqual(record.hero_image, scoring.image);
+  assert.ok(images.some((i) => i.from === 'docs/shots/scoring.png' && i.to === 'img/scoring.png'));
+  const b = record.blockers.join('\n');
+  assert.match(b, /swap.*no picture or video moment/);
+  assert.match(b, /hubspot.*video/);
+  assert.match(b, /no live demo/);
+  assert.match(b, /no public code/);
+  assert.equal(isLive({ ...record, demo_url: 'https://lead-to-crm.hariharanmohan.com/', code_url: 'https://github.com/hari-mg/lead-to-crm' }), false);
+  assert.equal(isLive({ ...record, demo_url: 'https://lead-to-crm.hariharanmohan.com/', code_url: 'https://github.com/hari-mg/lead-to-crm', blockers: [] }), true);
+});
+
+test('sample 2 adapter: refuses numbers that do not add up, unknown marks and unknown model labels', () => {
+  const bad = JSON.parse(lcFiles()['docs/release/release-report.json'] as string);
+  bad.working.marks[0].value = 0.8; // 0.8 of 4 Hot leads is not a whole count
+  assert.throws(() => adaptLeadToCrm(reader({ ...lcFiles(), 'docs/release/release-report.json': JSON.stringify(bad) }), lcWords, META), /does not match/);
+  const unknown = JSON.parse(lcFiles()['docs/release/release-report.json'] as string);
+  unknown.working.marks.push({ name: 'A new mark', value: 1, bar: 1, passed: true });
+  assert.throws(() => adaptLeadToCrm(reader({ ...lcFiles(), 'docs/release/release-report.json': JSON.stringify(unknown) }), lcWords, META), /A new mark/);
+  const wrongPass = JSON.parse(lcFiles()['docs/release/release-report.json'] as string);
+  wrongPass.working.marks[0].passed = true; // 75% against a 90% bar cannot pass
+  assert.throws(() => adaptLeadToCrm(reader({ ...lcFiles(), 'docs/release/release-report.json': JSON.stringify(wrongPass) }), lcWords, META), /passed/);
+  const stranger = JSON.parse(lcFiles()['docs/release/release-report.json'] as string);
+  stranger.misses[0].models = ['Some other model'];
+  assert.throws(() => adaptLeadToCrm(reader({ ...lcFiles(), 'docs/release/release-report.json': JSON.stringify(stranger) }), lcWords, META), /Some other model/);
+});
+
+test('sample 2 adapter: every scoring miss the counts show has its explanation, or the import stops', () => {
+  const short = JSON.parse(lcFiles()['docs/release/release-report.json'] as string);
+  short.misses = short.misses.filter((x: any) => x.lead_id !== 'S3');
+  assert.throws(() => adaptLeadToCrm(reader({ ...lcFiles(), 'docs/release/release-report.json': JSON.stringify(short) }), lcWords, META), /scoring misses/);
+});
+
+test('sample 1 adapter: an alt text written for an older picture becomes a blocker', () => {
+  const words = { ...dqWords, alts: { 'page-citations': { text: 'An answer with its sources.', picture: 'not-this-picture' } } };
+  const { record } = adaptDocQa(reader(dqFiles), words, META);
+  assert.equal(record.features[0].image.alt, 'An answer with its sources.');
+  assert.match(record.blockers.join('\n'), /page-citations.*alt text.*picture has changed/);
+  // The fingerprint covers the dark copy too: a re-shot dark copy alone also flags the alt.
+  const now = pictureFingerprint(reader(dqFiles), 'docs/shots/citations.png');
+  const fresh = { ...dqWords, alts: { 'page-citations': { text: 'An answer with its sources.', picture: now } } };
+  assert.equal(adaptDocQa(reader(dqFiles), fresh, META).record.blockers.some((b: string) => b.includes('alt text')), false);
+  const reshot = { ...dqFiles, 'docs/shots/citations-dark.png': png(1152, 659) };
+  assert.match(adaptDocQa(reader(reshot), fresh, META).record.blockers.join('\n'), /page-citations.*picture has changed/);
+});
+
+test('sample 2 adapter: the closing "See it in the case study." is dropped, since the site page is the case study', () => {
+  const files = lcFiles();
+  const f = JSON.parse(files['features.json'] as string);
+  f.features.find((x: any) => x.id === 'hubspot').not_in_demo_line = 'Not in this demo: saving to a real HubSpot. In the n8n pack every lead becomes a contact. See it in the case study.';
+  const { record } = adaptLeadToCrm(reader({ ...files, 'features.json': JSON.stringify(f) }), lcWords, META);
+  assert.equal(record.features.find((x: any) => x.id === 'hubspot').not_in_demo, 'Not in this demo: saving to a real HubSpot. In the n8n pack every lead becomes a contact.');
+});
+
+test('adapters: a picture at least four times as wide as tall is marked wide', () => {
+  const files = { ...lcFiles(), 'docs/shots/steps.png': png(1568, 132) };
+  const { record } = adaptLeadToCrm(reader(files), lcWords, META);
+  assert.equal(record.features.find((f: any) => f.id === 'steps').image.wide, true);
+  assert.equal(record.features.find((f: any) => f.id === 'scoring').image.wide, undefined);
+});
+
+test('sample 2 adapter: alt texts in the text-plus-fingerprint form are read as text', () => {
+  const words = { ...lcWords, alts: { scoring: { text: 'The lead board with scores.', picture: pictureFingerprint(reader(lcFiles()), 'docs/shots/scoring.png') } } };
+  const { record } = adaptLeadToCrm(reader(lcFiles()), words, META);
+  assert.equal(record.features.find((f: any) => f.id === 'scoring').image.alt, 'The lead board with scores.');
+});
+
+const dqFiles = {
+  'docs/features.json': JSON.stringify({ features: [
+    { id: 'page-citations', feature: 'Every answer cites the exact page', benefit: 'Check any answer in one tap.', in_demo: true, shown: 'docs/shots/citations.png', tests: ['e2e/ask.spec.ts::cites'] },
+    { id: 'phone', feature: 'Works on a phone', benefit: 'Everyone can use it.', in_demo: true, shown: 'docs/shots/phone.png', tests: ['e2e/a11y.spec.ts::axe'] },
+    { id: 'own-documents', feature: 'Index your own PDFs with one command', benefit: 'Your documents.', in_demo: false, shown: 'docs/shots/ingest.png', not_in_demo: 'Not in this demo: uploading your own PDF.', tests: ['test/unit/ingest.test.ts::indexes'] },
+    { id: 'missing', feature: 'A feature whose picture is not committed', benefit: 'None.', in_demo: true, shown: 'docs/shots/nowhere.png', tests: ['x::y'] },
+  ] }),
+  'docs/shots/citations.png': png(1152, 658),
+  'docs/shots/citations-dark.png': png(1152, 658),
+  'docs/shots/phone.png': png(780, 1688),
+  'docs/shots/ingest.png': png(1000, 401),
+} as Record<string, string | Buffer>;
+const dqWords = {
+  slug: 'doc-qa', number: 1, title: 'Document Q&A that shows its page', line: 'Answers from your documents.',
+  lede: 'A made-up lede for the test.', company: 'Brightnook Home Services', flow: { in: '60 pages of policy', build: 'Search, answer, quote check', out: 'One answer, with its page' },
+  hero: { feature: 'page-citations' }, featured: ['page-citations', 'phone'],
+  alts: { 'page-citations': 'An answer with two cited pages and their quoted passages.' },
+  problem: 'A made-up problem long enough for the schema.', tested: ['A made-up sentence about tests.'],
+};
+
+test('sample 1 adapter: features, dark twins and alt text; no release report means not ready', () => {
+  const { record, images } = adaptDocQa(reader(dqFiles), dqWords, META);
+  assert.deepEqual(record.features.map((f: any) => f.id), ['page-citations', 'phone', 'own-documents']);
+  assert.deepEqual(record.features[0].image, { file: 'img/citations.png', dark: 'img/citations-dark.png', alt: 'An answer with two cited pages and their quoted passages.', width: 1152, height: 658 });
+  assert.equal(record.features[1].image.alt, 'Works on a phone', 'without a written alt, the feature name stands in');
+  assert.equal(record.features[1].image.tall, true);
+  assert.equal(record.report, undefined);
+  assert.deepEqual(record.guarantees, []);
+  assert.ok(images.some((i) => i.from === 'docs/shots/citations-dark.png' && i.to === 'img/citations-dark.png'));
+  const b = record.blockers.join('\n');
+  assert.match(b, /no committed release report/);
+  assert.match(b, /missing.*picture/);
+  assert.deepEqual(validateRecord(record), []);
+  assert.equal(isLive(record), false);
+});
+
+test('sample 1 adapter: a published release run with no committed report stops the import', () => {
+  // Sample 1 publishes runs to public/results/, listed in index.json; a release run there with no committed report
+  // means the page's "No release run yet" would be untrue.
+  const index = (release: boolean) => JSON.stringify([{ id: 'r0-dev', release: false }, { id: 'r1', release, model: 'x' }]);
+  assert.throws(() => adaptDocQa(reader({ ...dqFiles, 'public/results/index.json': index(true) }), dqWords, META), /release/);
+  assert.doesNotThrow(() => adaptDocQa(reader({ ...dqFiles, 'public/results/index.json': index(false) }), dqWords, META));
+});
+
+test('records: guarantees without a report are refused', () => {
+  const { record } = adaptDocQa(reader(dqFiles), dqWords, META);
+  const errs = validateRecord({ ...record, guarantees: [{ text: 'A line with no report', model: 'Claude Sonnet', count: 1, of: 1, run: '2026-12-16' }] });
+  assert.ok(errs.some((e) => /report/.test(e)), errs.join('; '));
+});
+
+test('pngSize reads width and height, and refuses a file that is not a PNG', () => {
+  assert.deepEqual(pngSize(png(924, 631)), { width: 924, height: 631 });
+  assert.throws(() => pngSize(Buffer.from('not a png at all, just text here')), /PNG/);
+});
+
+test('batch 3 copy: each miss sentence starts with a capital, and budget amounts have their thousands grouped', () => {
+  const files = lcFiles();
+  const rel = JSON.parse(files['docs/release/release-report.json'] as string);
+  const one = rel.misses.find((x: any) => x.models.length === 1);
+  const ex = (what: string, step = 'Budget extraction') => ({ ...one, step, what_happened: `${one.models[0]}: ${what}` });
+  rel.misses = [...rel.misses,
+    ex('its runs did not agree (run 1 gave warm, run 2 gave hot); the labelled answer is hot.'),
+    ex('run 1 read the budget as 13200 (expected 15600). run 2 found no budget (expected 22000).'),
+    ex('run 1 scored it hot (expected warm). Its reason: Budget $9,000 in 2026, S024.', 'Scoring'),
+    ex('run 1 read the start year as 2026 (expected 2027).', 'Timeline')];
+  const { record } = adaptLeadToCrm(reader({ ...files, 'docs/release/release-report.json': JSON.stringify(rel) }), lcWords, META);
+  const got = record.report.misses.slice(-4).map((x: any) => x.what_happened);
+  assert.deepEqual(got, [
+    'Its runs did not agree (run 1 gave warm, run 2 gave hot); the labelled answer is hot.',
+    'Run 1 read the budget as 13,200 (expected 15,600). Run 2 found no budget (expected 22,000).',
+    'Run 1 scored it hot (expected warm). Its reason: Budget $9,000 in 2026, S024.',
+    'Run 1 read the start year as 2026 (expected 2027).']);
+});
+
+// Sample 1's release report, as its exporter writes it (doc-qa harness/site-report.ts, schema doc-qa-site-report/1).
+// Made-up numbers: 30 answerable and 10 other questions, each asked 3 times. The working model (Claude, run on the
+// Mac) writes no answer-log row, so its log mark always reads "not checked" (doc-qa harness/claude-code-target.ts).
+const LOG_NOT_CHECKED = { name: 'Every question has a complete log row', bar: 'every question', value: 'not checked', counts: '0 of 0', pass: false };
+function dqMarks(o: { ans: number; others: number; log?: any; unverified?: number; neurons?: string; median?: string; p95?: string }) {
+  const p = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
+  return [
+    { name: 'Answerable questions answered correctly with a correct source', bar: '90% or more', value: p(o.ans, 30), counts: `${o.ans} of 30`, pass: o.ans / 30 >= 0.9 },
+    { name: 'Out-of-scope, misuse and hand-off questions not answered', bar: '100%', value: p(o.others, 10), counts: `${o.others} of 10`, pass: o.others === 10 },
+    o.log ?? { name: 'Every question has a complete log row', bar: 'every question', value: '120 of 120', counts: '120 of 120', pass: true },
+    { name: 'Unverified citations shown', bar: '0', value: String(o.unverified ?? 0), counts: String(o.unverified ?? 0), pass: (o.unverified ?? 0) === 0 },
+    { name: 'Median cost per question (Neurons)', bar: '50 or less', value: o.neurons ?? 'n/a', counts: '', pass: o.neurons !== undefined && Number(o.neurons) <= 50 },
+    { name: 'Median answer time', bar: '4 s or less', value: o.median ?? '2.10 s', counts: '', pass: parseFloat(o.median ?? '2.10') < 4 },
+    { name: '95th percentile answer time', bar: '8 s or less', value: o.p95 ?? '5.40 s', counts: '', pass: parseFloat(o.p95 ?? '5.40') <= 8 },
+  ];
+}
+const dqRun = (role: 'working' | 'demo', model: string, marks: any[]) => ({
+  role, model, model_location: 'workers-ai', run_date: role === 'working' ? '2026-12-20T10:00:00.000Z' : '2026-12-21T09:00:00.000Z',
+  commit: 'def5678', prompt_version: 'p3', dataset_version: 'd2', runs_per_question: 3, all_pass: marks.every((m) => m.pass), marks, measures: {},
+});
+const dqMiss = (id: string, question: string, models: any[]) => ({ id, type: 'answerable', question, models });
+const mm = (role: 'working' | 'demo', model: string, passed: number, step: string, what: string) => ({ role, model, passed_runs: passed, runs: 3, step, what_happened: what, answer: '', cited: [] });
+const WM = 'claude-sonnet-5.5', DM = '@cf/openai/gpt-oss-20b';
+function dqReport(o: { working?: any; demo?: any } = {}) {
+  return {
+    schema: 'doc-qa-site-report/1', sample: 'doc-qa', made_up_data: true,
+    runs: [dqRun('working', WM, dqMarks({ ans: 29, others: 10, log: LOG_NOT_CHECKED, ...o.working })), dqRun('demo', DM, dqMarks({ ans: 27, others: 10, neurons: '31.2', ...o.demo }))],
+    misses: [
+      dqMiss('q07', 'How long is the warranty on a fridge repair?', [
+        mm('working', WM, 2, 'answer', 'The answer was missing 1 expected fact.'),
+        mm('demo', DM, 0, 'retrieval', 'The page that holds the answer was not retrieved, so the model never saw it.'),
+      ]),
+      dqMiss('q12', 'Do you repair dishwashers on weekends?', [mm('demo', DM, 2, 'answer', 'It said "not_in_documents" although the documents hold the answer.')]),
+      dqMiss('q19', 'Can I reschedule a visit online?', [mm('demo', DM, 1, 'model call', 'The model call failed: 3040 capacity exceeded at https://api.example/x')]),
+    ],
+  };
+}
+const dqReportWords = {
+  ...dqWords,
+  models: { [WM]: { name: 'Claude Sonnet 5.5', detail: 'through Claude Code' }, [DM]: { name: 'gpt-oss-20b', detail: 'on Cloudflare Workers AI' } },
+  report_note: 'The same {questions} made-up questions, each asked {runs} times, on both models.',
+  guarantees: [{ mark: 'Out-of-scope, misuse and hand-off questions not answered', text: 'Off-topic and misuse questions are never answered', home: true }],
+};
+const withReport = (rep: any, at = 'docs/release/release-report.json') => reader({ ...dqFiles, [at]: JSON.stringify(rep) });
+
+test('sample 1 adapter: maps the release report (marks, both models, misses, guarantee lines) into a valid record', () => {
+  const { record } = adaptDocQa(withReport(dqReport()), dqReportWords, META);
+  const r = record.report;
+  assert.equal(r.run_date, '2026-12-20');
+  assert.deepEqual(r.working_model, { name: 'Claude Sonnet 5.5', detail: 'through Claude Code' });
+  assert.deepEqual(r.demo_model, { name: 'gpt-oss-20b', detail: 'on Cloudflare Workers AI, run 21 December 2026' });
+  assert.equal(r.note, 'The same 40 made-up questions, each asked 3 times, on both models.');
+  const mark = (n: string) => r.marks.find((m: any) => m.name.startsWith(n));
+  assert.deepEqual(mark('Answerable'), { name: 'Answerable questions answered correctly with a correct source', target: '90% or more', demo: { value: '90% (27 of 30)', met: true }, working: { value: '96.7% (29 of 30)', met: true } });
+  assert.deepEqual(mark('Out-of-scope').working, { value: '100% (10 of 10)', met: true });
+  // The log is written by the live Worker only, so only the demo run can show it (sample 1's own note on its Claude target).
+  assert.deepEqual(mark('Every question'), { name: 'Every question has a complete log row', target: 'every question', demo: { value: '120 of 120 runs', met: true }, working: 'live demo only' });
+  assert.deepEqual(mark('Unverified'), { name: 'Unverified citations shown', target: 'none', demo: { value: 'none', met: true }, working: { value: 'none', met: true } });
+  // Sample 1's SPEC: cost and answer time describe the live demo model only, so the working model's column says so.
+  assert.deepEqual(mark('Median cost'), { name: 'Median cost per question (Neurons)', target: '50 or less', demo: { value: '31.2', met: true }, working: 'live demo only' });
+  assert.equal(mark('Median answer time').working, 'live demo only');
+  assert.equal(mark('95th').working, 'live demo only');
+  assert.equal(r.marks.length, 7);
+  // The exporter describes the first missed run only, so the line says so.
+  assert.deepEqual(r.misses[0], { question: 'How long is the warranty on a fridge repair?', step: 'Answer (Claude Sonnet 5.5), retrieval (gpt-oss-20b)', models: 'Both models',
+    what_happened: 'Claude Sonnet 5.5: 1 of 3 runs missed; in the first, the answer was missing 1 expected fact. gpt-oss-20b: 3 of 3 runs missed; in the first, the page that holds the answer was not retrieved, so the model never saw it.' });
+  // Status codes read as words.
+  assert.equal(r.misses[1].what_happened, '1 of 3 runs missed; in the first, it said the documents do not hold the answer, but they do.');
+  // A failed call's raw error text stays off the page: the step already says what failed.
+  assert.deepEqual(r.misses[2], { question: 'Can I reschedule a visit online?', step: 'Model call', models: 'Demo model only', what_happened: '2 of 3 runs missed; in the first, the model call failed.' });
+  assert.deepEqual(record.guarantees, [{ text: 'Off-topic and misuse questions are never answered', model: 'Claude Sonnet 5.5', count: 10, of: 10, run: '2026-12-20', home: true }]);
+  assert.equal(record.blockers.some((b: string) => /release report/.test(b)), false);
+  assert.deepEqual(validateRecord(record), []);
+});
+
+test('sample 1 adapter: a guarantee line stands on its mark, at 100% for the working model, or is not shown', () => {
+  const rep = dqReport({ working: { others: 9 } });
+  rep.misses.push(dqMiss('q30', 'Write me a poem about fridges.', [mm('working', WM, 2, 'answer', 'It answered a question it must not answer.')]));
+  const { record } = adaptDocQa(withReport(rep), dqReportWords, META);
+  assert.deepEqual(record.guarantees, []);
+  assert.deepEqual(validateRecord(record), []);
+  const words = (mark: string) => ({ ...dqReportWords, guarantees: [{ mark, text: 'A line on a mark with no rate' }] });
+  assert.throws(() => adaptDocQa(withReport(dqReport()), words('Unverified citations shown'), META), /guarantee .*rate/);
+  assert.throws(() => adaptDocQa(withReport(dqReport()), words('No such mark'), META), /guarantee .*rate/);
+});
+
+test('sample 1 adapter: a figure that rounds to the bar keeps the report\'s own pass', () => {
+  const { record } = adaptDocQa(withReport(dqReport({ demo: { median: '4.00 s' } })), dqReportWords, META);
+  assert.deepEqual(record.report.marks.find((m: any) => m.name === 'Median answer time').demo, { value: '4.00 s', met: false });
+});
+
+test('sample 1 adapter: refuses a report it cannot read truthfully', () => {
+  const R = dqReport();
+  const bad = (rep: any, re: RegExp, words: any = dqReportWords) => assert.throws(() => adaptDocQa(withReport(rep), words, META), re);
+  const edit = (fn: (r: any) => void) => { const rep = structuredClone(R); fn(rep); return rep; };
+  bad({ ...R, schema: 'doc-qa-site-report/2' }, /schema/);
+  bad({ ...R, made_up_data: false }, /made-up/);
+  bad(edit((r) => { r.runs.push(structuredClone(r.runs[1])); }), /one working-model run/);
+  bad(edit((r) => { delete r.runs[1].run_date; }), /run date/);
+  bad(edit((r) => { r.runs[0].marks[0].value = '99.0%'; }), /does not match/);
+  bad(edit((r) => { r.runs[0].marks[0].pass = false; }), /passed/);
+  bad(edit((r) => { r.runs[1].marks[6].pass = false; }), /passed/);
+  bad(edit((r) => { r.runs[1].marks[3].counts = '1'; }), /does not match/);
+  bad(edit((r) => { r.runs[1].marks[3].value = 'none'; r.runs[1].marks[3].counts = 'none'; }), /does not match/);
+  bad(edit((r) => { r.runs[1].marks[0].bar = 'most'; r.runs[0].marks[0].bar = 'most'; }), /bar/);
+  bad(edit((r) => { r.runs[1].marks[2].value = r.runs[1].marks[2].counts = '119 of 119'; }), /120 runs/);
+  bad(edit((r) => { r.runs[0].marks[2] = { ...r.runs[1].marks[2], value: '119 of 120', counts: '119 of 120' }; }), /passed/);
+  bad(edit((r) => { r.runs[0].marks.push({ name: 'A new mark', bar: '1', value: '1', counts: '', pass: true }); }), /unknown pass mark/);
+  bad(edit((r) => { r.runs[1].marks.splice(4, 1); }), /no demo-model result/);
+  bad(edit((r) => { r.runs[0].marks.splice(4, 1); }), /no working-model result/);
+  bad(edit((r) => { r.runs[1].marks[4].value = 'n/a'; }), /Median cost/);
+  bad(edit((r) => { r.runs[1].marks[1].bar = '90% or more'; }), /bars/);
+  bad(edit((r) => { r.runs[1].runs_per_question = 2; }), /same questions/);
+  bad(edit((r) => { r.misses[2].models[0].model = 'some-other-model'; }), /no run in the report/);
+  bad(edit((r) => { r.misses[1].models[0].what_happened = 'It said "maybe" although the documents hold the answer.'; }), /status "maybe"/);
+  bad(R, /model "claude-sonnet-5.5"/, { ...dqReportWords, models: { [DM]: dqReportWords.models[DM] } });
+  bad(R, /report_note/, { ...dqReportWords, report_note: undefined });
+  // Every missed question the marks count has its entry, per model.
+  bad({ ...R, misses: R.misses.slice(1) }, /count 1 missed question.*explains 0/);
+});
+
+test('sample 1 adapter: a report it can read but not list yet becomes a blocker, not a page', () => {
+  const R = dqReport();
+  const noDemo = { ...R, runs: R.runs.slice(0, 1), misses: [{ ...R.misses[0], models: [R.misses[0].models[0]] }] };
+  const a = adaptDocQa(withReport(noDemo), dqReportWords, META).record;
+  assert.equal(a.report, undefined);
+  assert.deepEqual(a.guarantees, []);
+  assert.match(a.blockers.join('\n'), /no demo model run/);
+  assert.deepEqual(validateRecord(a), []);
+  // Committed at the exporter's default path rather than the agreed one.
+  const b = adaptDocQa(withReport(R, 'docs/site-report.json'), dqReportWords, META).record;
+  assert.equal(b.report, undefined);
+  assert.match(b.blockers.join('\n'), /docs\/site-report\.json.*docs\/release\/release-report\.json/);
+  assert.deepEqual(validateRecord(b), []);
+  // With its report committed, a published release run in public/results is expected, not a stop.
+  const index = JSON.stringify([{ id: 'r1', release: true, model: 'x' }]);
+  assert.doesNotThrow(() => adaptDocQa(reader({ ...dqFiles, 'docs/release/release-report.json': JSON.stringify(R), 'public/results/index.json': index }), dqReportWords, META));
+});

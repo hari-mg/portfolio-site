@@ -1,0 +1,103 @@
+// Batch 4: how Cloudflare itself reads the _headers and _redirects the build writes, checked with wrangler's local
+// server (wrangler 4.173.1, pinned; it runs Cloudflare's asset handling locally) serving the preview build on 8096.
+// Decision it feeds: whether those files do on Cloudflare what kit.ts's model of them (headersFor, which
+// e2e/kit.spec.ts uses to enforce the policy per address) says they do, so the release can rely on both.
+import { test, expect } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { headersFor } from '../scripts/kit.ts';
+
+const W = 'http://127.0.0.1:8096';
+const DIR = 'dist-preview';
+const SET = ['content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy', 'cache-control', 'x-robots-tag'];
+const jsonc = (f: string) => JSON.parse(readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+
+/** Every address the preview serves: pages by their address with a trailing slash, other files by their path. */
+function addresses(): string[] {
+  const out: string[] = [];
+  for (const f of readdirSync(DIR, { recursive: true, withFileTypes: true })) {
+    if (!f.isFile()) continue;
+    const rel = join(f.parentPath, f.name).slice(DIR.length + 1);
+    if (rel === '_headers' || rel === '_redirects' || rel === '404.html') continue;
+    out.push(rel.endsWith('index.html') ? `/${rel.slice(0, -'index.html'.length)}` : `/${rel}`);
+  }
+  return out;
+}
+
+test('the test server runs the site\'s own wrangler settings, only its files folder differs', () => {
+  const site = jsonc('wrangler.jsonc');
+  const local = jsonc('e2e/wrangler.preview.jsonc');
+  expect(local.assets.directory).toBe('../dist-preview');
+  for (const c of [site, local]) { delete c.$schema; delete c.assets.directory; }
+  expect(local).toEqual(site);
+});
+
+test('every file gets from wrangler exactly the headers the model of _headers gives it', async ({ request }) => {
+  const file = readFileSync(`${DIR}/_headers`, 'utf8');
+  const list = addresses();
+  expect(list.length).toBeGreaterThan(50);
+  expect(list).toContain('/samples/doc-qa/');
+  const wrong: string[] = [];
+  for (let i = 0; i < list.length; i += 25) {
+    await Promise.all(list.slice(i, i + 25).map(async (a) => {
+      const r = await request.get(W + a, { maxRedirects: 0 });
+      if (r.status() !== 200) { wrong.push(`${a}: status ${r.status()}`); return; }
+      const want = headersFor(file, a);
+      const got = r.headers();
+      for (const name of SET) {
+        if (want[name] !== undefined && got[name] !== want[name]) wrong.push(`${a}: ${name} is ${got[name]}, model says ${want[name]}`);
+        if (want[name] === undefined && name !== 'cache-control' && got[name] !== undefined) wrong.push(`${a}: ${name} is ${got[name]}, model says none`);
+        if (want[name] === undefined && name === 'cache-control' && /immutable|max-age=[1-9]/.test(got[name] ?? '')) wrong.push(`${a}: cached as ${got[name]}`);
+      }
+    }));
+  }
+  expect(wrong).toEqual([]);
+  // The rules the model covers are really in play: a hashed picture is cached for a year under its own policy.
+  const pic = list.find((a) => /^\/samples\/[^/]+\/img\/.+\.webp$/.test(a))!;
+  const r = await request.get(W + pic);
+  expect(r.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+  expect(r.headers()['content-security-policy']).not.toContain('script-src');
+});
+
+test('redirects, the 404 page, hidden rule files and noindex on the workers.dev address', async ({ request }) => {
+  for (const a of ['/samples', '/samples/']) {
+    const r = await request.get(W + a, { maxRedirects: 0 });
+    expect(r.status(), a).toBe(302);
+    expect(r.headers().location, a).toBe('/#work');
+  }
+  const missing = await request.get(`${W}/no-such-page/`);
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toBe(readFileSync(`${DIR}/404.html`, 'utf8'));
+  // The 404 page gets the same headers as any page (recheck, 2026-12-16: never compared before). Cloudflare's docs do
+  // not say either way, so RELEASE.md checks it again on the live address.
+  const model = headersFor(readFileSync(`${DIR}/_headers`, 'utf8'), '/no-such-page/');
+  for (const name of SET.filter((n) => n !== 'cache-control')) expect(missing.headers()[name], name).toBe(model[name]);
+  expect(model['content-security-policy']).toContain("default-src 'none'");
+  for (const a of ['/_headers', '/_redirects']) expect((await request.get(W + a)).status(), a).toBe(404);
+  const dev = await request.get(`${W}/`, { headers: { host: 'abc.hari.workers.dev' } });
+  expect(dev.headers()['x-robots-tag']).toBe('noindex');
+  expect((await request.get(`${W}/`)).headers()['x-robots-tag']).toBeUndefined();
+});
+
+test('served by wrangler, every page and a full-size picture load with no policy error', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__csp = [];
+    document.addEventListener('securitypolicyviolation', (e) => (window as any).__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy|Refused/i.test(m.text())) errors.push(m.text()); });
+  for (const path of ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/no-such-page/']) {
+    await page.goto(W + path, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForLoadState('networkidle');
+    const empty = await page.locator('img:visible').evaluateAll((l) => l.filter((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth === 0).map((i) => (i as HTMLImageElement).src));
+    expect(empty, path).toEqual([]);
+    expect(await page.evaluate(() => document.fonts.check('16px Onest')), path).toBe(true);
+    expect(await page.evaluate(() => (window as any).__csp), path).toEqual([]);
+  }
+  await page.goto(`${W}/samples/doc-qa/`, { waitUntil: 'networkidle' });
+  const full = await page.locator('a.zoom').first().getAttribute('href');
+  await page.goto(W + full!, { waitUntil: 'load' });
+  expect(await page.evaluate(() => { const i = document.querySelector('img'); return !!i && i.naturalWidth > 0; }), full!).toBe(true);
+  expect(errors).toEqual([]);
+});

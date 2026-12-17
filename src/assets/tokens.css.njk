@@ -1,0 +1,11 @@
+---
+permalink: /assets/tokens.css
+eleventyExcludeFromCollections: true
+---
+/* Generated from DESIGN.md's front matter at build time. Do not edit: change DESIGN.md. */
+@font-face{font-family:"Onest";font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/fonts/onest-latin-var.woff2) format("woff2")}
+{{ tokens.fallback | safe }}
+:root{{ '{' }}{{ tokens.light | safe }};--font:{{ tokens.font | safe }};color-scheme:light{{ '}' }}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){{ '{' }}{{ tokens.dark | safe }};color-scheme:dark{{ '}' }}}
+:root[data-theme=dark]{{ '{' }}{{ tokens.dark | safe }};color-scheme:dark{{ '}' }}
+@media print{:root:root:root{{ '{' }}{{ tokens.light | safe }};color-scheme:light{{ '}' }}}

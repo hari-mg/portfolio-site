@@ -1,0 +1,232 @@
+// Batch 2 browser tests on the preview build: the real records of samples 1 and 2, shown before either is live.
+// Decision each feeds: whether the real content fits V's frame (pictures, report table, misses, long text) at every
+// width and theme, before Hari sees it and before any sample is listed in a release.
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+
+const BASE = 'http://127.0.0.1:8095';
+const WIDTHS = [390, 768, 1024, 1280, 1440, 1920];
+const THEMES = ['light', 'dark'] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/']] as const;
+const SHOTS = 'review-shots/batch-2';
+mkdirSync(SHOTS, { recursive: true });
+
+async function setTheme(page: Page, theme: 'light' | 'dark') {
+  await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+}
+async function loadAllImages(page: Page) {
+  await page.evaluate(async () => {
+    document.querySelectorAll<HTMLImageElement>('img[loading=lazy]').forEach((i) => { i.loading = 'eager'; });
+    await Promise.all([...document.images].filter((i) => i.offsetParent).map((i) => i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })));
+  });
+}
+
+for (const width of WIDTHS) for (const theme of THEMES) {
+  test(`preview at ${width}, ${theme}: no sideways scroll, pictures whole and in their frames, captured`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+    await setTheme(page, theme);
+    for (const [name, path] of PAGES) {
+      await page.goto(BASE + path);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      // The page clips sideways overflow (site.css), which would hide it from this test: lift the clip to measure.
+      const over = await page.evaluate((() => { const s = document.createElement('style'); s.textContent = 'html,body{overflow-x:visible!important}'; document.head.append(s); const o = document.documentElement.scrollWidth - document.documentElement.clientWidth; s.remove(); return o; }));
+      expect(over, `${name}: page scrolls sideways`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: `${SHOTS}/${name}-${width}-${theme}-first.png` });
+      await loadAllImages(page);
+      const broken = await page.evaluate(() => [...document.images].filter((i) => i.offsetParent && !i.naturalWidth).map((i) => i.src));
+      expect(broken, `${name}: pictures that did not load`).toEqual([]);
+      if (name !== 'home') {
+        const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.shot img, .pic img')]
+          .filter((i) => i.offsetParent && i.naturalWidth)
+          // Squeezed: the shown height is off the picture's own shape by more than a pixel of rounding (or 2%).
+          .filter((i) => Math.abs(i.clientHeight - i.clientWidth * Number(i.getAttribute('height')) / Number(i.getAttribute('width'))) > Math.max(1.5, i.clientHeight * 0.02)
+            || i.getBoundingClientRect().right > i.closest('.pic, .frame')!.getBoundingClientRect().right + 1)
+          .map((i) => i.src.split('/').pop()));
+        expect(bad, `${name}: pictures squeezed or spilling out`).toEqual([]);
+      }
+      await page.screenshot({ path: `${SHOTS}/${name}-${width}-${theme}-full.png`, fullPage: true });
+    }
+  });
+}
+
+test('home viewer: each real screenshot is shown whole, never cropped to the frame', async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(BASE + '/');
+    await loadAllImages(page);
+    const cropped = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vp .frame img')]
+      .filter((i) => i.offsetParent && i.naturalWidth)
+      .filter((i) => getComputedStyle(i).objectFit !== 'contain'
+        && Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) / (i.naturalWidth / i.naturalHeight) > 0.02)
+      .map((i) => i.src.split('/').pop()));
+    expect(cropped, `width ${width}`).toEqual([]);
+  }
+});
+
+test('every picture frame shows a picture in both themes, with or without a dark copy', async ({ page }) => {
+  for (const theme of THEMES) {
+    await setTheme(page, theme);
+    for (const [name, path] of PAGES) {
+      await page.goto(BASE + path);
+      const empty = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pic, .frame, .th')]
+        // A hidden viewer panel's frame is empty on purpose (its picture waits for its tab: batch 3 recheck N5).
+        .filter((f) => f.checkVisibility({ visibilityProperty: true }) && ![...f.querySelectorAll('img')].some((i) => i.offsetParent))
+        .map((f) => f.closest('[data-feature]')?.getAttribute('data-feature') ?? f.className));
+      expect(empty, `${name}, ${theme}: frames with no visible picture`).toEqual([]);
+    }
+  }
+});
+
+test('every picture file the build serves draws visible pixels in the browser (AVIF, WebP and JPEG)', async ({ page }) => {
+  await page.goto(BASE + '/');
+  const files: string[] = [];
+  for (const slug of ['doc-qa', 'lead-to-crm']) {
+    for (const f of readdirSync(`dist-preview/samples/${slug}/img`)) files.push(`/samples/${slug}/img/${f}`);
+  }
+  const blank = await page.evaluate(async (list) => {
+    const out: string[] = [];
+    for (const src of list) {
+      const img = new Image(); img.src = src;
+      try { await img.decode(); } catch { out.push(`${src} (does not decode)`); continue; }
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const g = c.getContext('2d')!; g.drawImage(img, 0, 0, 64, 64);
+      const d = g.getImageData(0, 0, 64, 64).data; let seen = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) seen++;
+      if (seen < 64 * 64 * 0.5) out.push(`${src} (${seen} of ${64 * 64} sample pixels visible)`);
+    }
+    return out;
+  }, files);
+  for (const ext of ['avif', 'webp', 'jpeg']) expect(files.filter((f) => f.endsWith('.' + ext)).length, ext).toBeGreaterThanOrEqual(40);
+  expect(blank).toEqual([]);
+});
+
+test('pictures are responsive (SPEC section 6): AVIF and WebP at several widths with sizes, a JPEG fallback, and small files for small places', async ({ page }) => {
+  const problems: string[] = [];
+  for (const [name, path] of PAGES) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(BASE + path);
+    problems.push(...(await page.evaluate((name) => [...document.querySelectorAll('img')].flatMap((i) => {
+      const p = i.parentElement!;
+      const src = i.getAttribute('src') ?? '';
+      const avif = p.querySelector('source[type="image/avif"]');
+      const webp = p.querySelector('source[type="image/webp"]');
+      const out: string[] = [];
+      if (p.tagName !== 'PICTURE' || !avif || !webp) return [`${name}: ${src} is not a picture with AVIF and WebP sources`];
+      if (!/\.jpe?g$/.test(src)) out.push(`${name}: ${src} fallback is not a JPEG`);
+      for (const s of [avif, webp]) {
+        if (!s.getAttribute('sizes')) out.push(`${name}: ${src} ${s.getAttribute('type')} has no sizes`);
+        const n = (s.getAttribute('srcset') ?? '').split(',').length;
+        if (Number(i.getAttribute('width')) >= 640 && n < 2) out.push(`${name}: ${src} ${s.getAttribute('type')} has ${n} width`);
+      }
+      return out;
+    }), name)));
+  }
+  // The viewer's 160 px thumbnails at 1440 must not fetch a full-size file.
+  await page.goto(BASE + '/');
+  await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
+  await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete));
+  const thumbs = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.th img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
+  expect(thumbs.length).toBeGreaterThan(0);
+  for (const t of thumbs) expect(t.w, t.src).toBeLessThanOrEqual(640);
+  expect(problems).toEqual([]);
+});
+
+test('every screenshot on a sample page opens full size in the same tab (SPEC section 9, L Media)', async ({ page, request }) => {
+  const problems: string[] = [];
+  for (const [name, path] of PAGES.slice(1)) {
+    for (const theme of THEMES) {
+      await setTheme(page, theme);
+      await page.goto(BASE + path);
+      const pics = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.shot img, .pic img')].filter((i) => i.offsetParent)
+        .map((i) => ({ alt: i.alt, w: Number(i.getAttribute('width')), widest: (() => { const s = i.closest('picture')?.querySelector('source[type="image/webp"]')?.getAttribute('srcset') ?? ''; return s.split(',').map((x) => x.trim().split(/\s+/)).sort((a, b) => parseInt(b[1]) - parseInt(a[1]))[0]?.[0] ?? ''; })(), href: i.closest('a')?.getAttribute('href') ?? '', name: (i.closest('a')?.textContent ?? '').trim() ? `${i.alt} ${(i.closest('a')?.textContent ?? '').trim()}` : i.alt, target: i.closest('a')?.getAttribute('target') ?? '' })));
+      expect(pics.length, `${name} ${theme}`).toBeGreaterThan(10);
+      for (const p of pics) {
+        if (!p.href) { problems.push(`${name} ${theme}: "${p.alt}" is not a link`); continue; }
+        // WCAG 2.4.4: a screen reader hears what the link does, not only what the picture shows.
+        if (!p.name.endsWith('Opens the picture full size.')) problems.push(`${name} ${theme}: link "${p.name}" does not say it opens the picture`);
+        if (p.target) problems.push(`${name} ${theme}: "${p.alt}" opens a new tab`);
+        if (p.href !== p.widest) problems.push(`${name} ${theme}: "${p.alt}" opens ${p.href}, not the widest copy ${p.widest}`);
+        const r = await request.get(BASE + p.href);
+        if (!r.ok() || !/^image\//.test(r.headers()['content-type'] ?? '')) { problems.push(`${name}: ${p.href} answers ${r.status()} ${r.headers()['content-type']}`); continue; }
+        const size = await page.evaluate(async (u) => { const i = new Image(); i.src = u; await i.decode(); return i.naturalWidth; }, p.href);
+        if (size < Math.min(p.w, 1920)) problems.push(`${name}: ${p.href} is ${size} px wide, the picture ${p.w}`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test('wide screenshots get a full row in the feature lists, so their text is not shrunk below half size at 1440', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(BASE + '/samples/lead-to-crm/');
+  await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.more .pic img')]
+    .filter((i) => i.offsetParent && Number(i.getAttribute('width')) / Number(i.getAttribute('height')) >= 4)
+    .map((i) => ({ src: i.src.split('/').pop(), shown: Math.round(i.getBoundingClientRect().width), natural: Number(i.getAttribute('width')) }))
+    .filter((x) => x.shown < x.natural / 2));
+  expect(small).toEqual([]);
+});
+
+test('speed: home first load stays under 350 KB at 1440 and 390, both themes (SPEC section 8)', async ({ page }) => {
+  for (const theme of THEMES) for (const width of [1440, 390]) {
+    await setTheme(page, theme);
+    await page.setViewportSize({ width, height: 900 });
+    const sizes: Promise<number>[] = [];
+    const count = (r: any) => { sizes.push(r.body().then((b: Buffer) => b.length, () => 0)); };
+    page.on('response', count);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    page.off('response', count);
+    const bytes = (await Promise.all(sizes)).reduce((a, b) => a + b, 0);
+    expect(bytes, `${width}, ${theme}: ${bytes} bytes`).toBeLessThan(350 * 1024);
+  }
+});
+
+// Demo and code links follow the records, so this holds before launch (no addresses, no links) and on launch day
+// (the release check runs it with a live sample; the rehearsal of 2026-12-16 found the old "no links" form would block it).
+test('preview: marked as a preview, not indexed; demo and code links only to the addresses the records hold', async ({ page }) => {
+  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
+  const allowed = new Set(Object.values(recs).flatMap((r: any) => [r.demo_url, r.code_url]).filter(Boolean));
+  for (const [name, path] of PAGES) {
+    await page.goto(BASE + path);
+    await expect(page.locator('[data-preview]')).toBeVisible();
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
+    const hrefs = await page.getByRole('link', { name: /try the demo|read the code/i }).evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+    for (const h of hrefs) expect(allowed.has(h), `${path}: link to ${h}, which no record holds`).toBe(true);
+    const rec = recs[name];
+    if (rec) for (const k of ['demo_url', 'code_url']) if (rec[k]) expect(hrefs, `${path}: ${k}`).toContain(rec[k]);
+  }
+});
+
+test('sample 2 page: both models named, every mark in words, the misses and the demo-run note shown', async ({ page }) => {
+  await page.goto(BASE + '/samples/lead-to-crm/');
+  const table = page.locator('table.rep');
+  await expect(table).toContainText('Claude Sonnet 5.5');
+  await expect(table).toContainText('gpt-oss-20b');
+  await expect(table.locator('tbody tr')).toHaveCount(6);
+  await expect(table).toContainText('99.2% (119 of 120)');
+  const rec = JSON.parse(readFileSync('content/samples/lead-to-crm/sample.json', 'utf8'));
+  expect(rec.report.misses.length).toBeGreaterThan(0);
+  await expect(page.locator('.misses2 li')).toHaveCount(rec.report.misses.length);
+  await expect(page.getByText(/About the demo model.s run/)).toBeVisible();
+  await expect(page.getByText('Results from the release run of 15 December 2026, Claude Sonnet 5.5.', { exact: false })).toBeVisible();
+});
+
+test('sample 1 page: says plainly that no release run exists yet, and lists every feature', async ({ page }) => {
+  await page.goto(BASE + '/samples/doc-qa/');
+  await expect(page.getByText(/No release run yet/)).toBeVisible();
+  await expect(page.locator('[data-feature]')).toHaveCount(15);
+});
+
+for (const theme of THEMES) for (const width of [1440, 390]) {
+  test(`preview accessibility (axe, WCAG 2.2 AA) at ${width}, ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await setTheme(page, theme);
+    for (const [, path] of PAGES) {
+      await page.goto(BASE + path);
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+      expect(r.violations.map((v) => `${path}: ${v.id} (${v.nodes.length})`)).toEqual([]);
+    }
+  });
+}

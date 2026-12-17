@@ -1,0 +1,17 @@
+// hariharanmohan.com: a Cloudflare Worker that only serves the built files (SPEC.md section 6, Hosting), from
+// dist-release/: the copy of dist/ the release check makes once every check has passed, and nothing else writes.
+// No Worker script, no storage. The domain is attached at the move off the placeholder, on Hari's yes (RELEASE.md);
+// until then the site answers only on its workers.dev address. Checked by test/kit.test.ts (checkWrangler).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hariharanmohan-site",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist-release",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false
+}

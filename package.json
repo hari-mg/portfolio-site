@@ -1,0 +1,42 @@
+{
+  "name": "hariharanmohan.com",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Hariharan Mohan's portfolio site: a home page and one page per live sample, direction V \"The viewer\".",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "env -u SITE_PREVIEW -u SITE_FIXTURES -u SITE_FIXTURE_LIMIT -u SITE_OUT eleventy",
+    "build:fixtures": "SITE_FIXTURES=1 SITE_OUT=dist-fixtures eleventy",
+    "serve": "SITE_FIXTURES=1 SITE_OUT=dist-fixtures eleventy --serve --port 8090",
+    "fixtures": "node scripts/make-fixtures.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test test/",
+    "check": "env -u SITE_PREVIEW -u SITE_FIXTURES -u SITE_FIXTURE_LIMIT -u SITE_OUT node scripts/check.ts dist",
+    "check:fixtures": "SITE_FIXTURES=1 node scripts/check.ts dist-fixtures",
+    "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
+    "all": "npm run typecheck && npm test && npm run build:fixtures && npm run check:fixtures && npm run check:one && npm run check:dist && npm run build:preview && npm run check:preview && npm run test:e2e",
+    "check:one": "SITE_FIXTURES=1 SITE_FIXTURE_LIMIT=1 SITE_OUT=dist-one eleventy --quiet && SITE_FIXTURES=1 SITE_FIXTURE_LIMIT=1 node scripts/check.ts dist-one",
+    "import": "node scripts/import.ts",
+    "build:preview": "SITE_PREVIEW=1 SITE_OUT=dist-preview eleventy --quiet",
+    "check:preview": "SITE_PREVIEW=1 node scripts/check.ts dist-preview",
+    "check:dist": "env -u SITE_PREVIEW -u SITE_FIXTURES -u SITE_FIXTURE_LIMIT -u SITE_OUT sh -c \"eleventy --quiet && node scripts/check.ts dist --allow-empty\"",
+    "check:release": "node scripts/release-check.ts",
+    "public-copy": "node scripts/public-copy.ts",
+    "demo-check": "node scripts/demo-check.ts"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "3.1.8",
+    "@11ty/eleventy-img": "7.1.1",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "ajv": "8.20.0",
+    "typescript": "7.0.2",
+    "wrangler": "4.173.1",
+    "yaml": "2.9.1"
+  }
+}
