@@ -216,7 +216,7 @@ test('workflow: daily, off the hour, actions pinned to a commit, read-only, runs
   assert.match(checkWorkflow(text.replace('node scripts/demo-check.ts', 'echo ok')).join('\n'), /demo-check/);
 });
 
-test('wrangler.jsonc: static files from dist-release only (the copy the release check made),  the 404 page, trailing slashes as built, no domain attached yet', async () => {
+test('wrangler.jsonc: static files from dist-release only (the copy the release check made),  the 404 page, trailing slashes as built, the apex as its one custom domain', async () => {
   const { readFileSync } = await import('node:fs');
   const text = readFileSync('wrangler.jsonc', 'utf8');
   assert.deepEqual(checkWrangler(text), []);
@@ -225,7 +225,19 @@ test('wrangler.jsonc: static files from dist-release only (the copy the release 
   assert.match(checkWrangler(text.replace('"./dist-release"', '"./dist"')).join('\n'), /dist-release/);
   assert.match(checkWrangler(text.replace('"preview_urls": false', '"preview_urls": true')).join('\n'), /preview_urls/);
   assert.match(checkWrangler(text.replace('{', '{ "main": "src/index.ts",')).join('\n'), /script/);
-  assert.match(checkWrangler(text.replace('{', '{ "routes": [{ "pattern": "hariharanmohan.com", "custom_domain": true }],')).join('\n'), /domain/);
+  // The move off the placeholder (Hari, 2026-12-17: "Yes, start the move"): the apex only, as a custom domain; www is
+  // not attached, a Cloudflare rule redirects it to the apex (RELEASE.md, the first release, step 5).
+  const routes = '"routes": [{ "pattern": "hariharanmohan.com", "custom_domain": true }]';
+  assert.ok(text.includes(routes), 'the apex is attached as the one custom domain');
+  assert.match(checkWrangler(text.replace(routes + ',', '')).join('\n'), /domain/);
+  assert.match(checkWrangler(text.replace('"custom_domain": true', '"custom_domain": false')).join('\n'), /domain/);
+  assert.match(checkWrangler(text.replace('"custom_domain": true }', '"custom_domain": true }, { "pattern": "www.hariharanmohan.com", "custom_domain": true }')).join('\n'), /domain/);
+  assert.match(checkWrangler(text.replace('"hariharanmohan.com"', '"hariharanmohan.com/*"')).join('\n'), /domain/);
+  assert.match(checkWrangler(text.replace('{', '{ "route": "hariharanmohan.com/*",')).join('\n'), /domain/);
+  // After the move the workers.dev address is off (Hari, 2026-12-18: "Yes, switch it off"; RELEASE.md, the first release, step 7).
+  assert.ok(text.includes('"workers_dev": false'), 'the workers.dev address is off');
+  assert.match(checkWrangler(text.replace('"workers_dev": false', '"workers_dev": true')).join('\n'), /workers_dev/);
+  assert.match(checkWrangler(text.replace('"workers_dev": false,', '')).join('\n'), /workers_dev/);
 });
 
 test('analytics token: letters and digits only, so a pasted quote, space or line cannot reach the page', () => {

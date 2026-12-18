@@ -24,11 +24,15 @@ function addresses(): string[] {
   return out;
 }
 
-test('the test server runs the site\'s own wrangler settings, only its files folder differs', () => {
+test('the test server runs the site\'s own wrangler settings, only its files folder and the domain differ', () => {
   const site = jsonc('wrangler.jsonc');
   const local = jsonc('e2e/wrangler.preview.jsonc');
   expect(local.assets.directory).toBe('../dist-preview');
-  for (const c of [site, local]) { delete c.$schema; delete c.assets.directory; }
+  // The site's custom domain (the move off the placeholder, 2026-12-17) belongs to the deployed Worker only; the local
+  // server answers on 127.0.0.1 and attaches no domain.
+  expect(local.routes).toBeUndefined();
+  expect(site.routes).toEqual([{ pattern: 'hariharanmohan.com', custom_domain: true }]);
+  for (const c of [site, local]) { delete c.$schema; delete c.assets.directory; delete c.routes; }
   expect(local).toEqual(site);
 });
 

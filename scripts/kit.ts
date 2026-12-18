@@ -264,8 +264,9 @@ export function checkToken(token: string): string[] {
   return /^[A-Za-z0-9]{16,64}$/.test(token) ? [] : [`the analytics token "${token.slice(0, 70)}" is not 16 to 64 letters and digits`];
 }
 
-/** wrangler.jsonc: a Worker that only serves the built files (SPEC section 6, Hosting), with no domain attached until
- *  the move off the placeholder (RELEASE.md, on Hari's yes). */
+/** wrangler.jsonc: a Worker that only serves the built files (SPEC section 6, Hosting), on one custom domain, the apex
+ *  (the move off the placeholder, Hari 2026-12-17: "Yes, start the move"); www is not attached: a Cloudflare rule
+ *  redirects it to the apex (RELEASE.md). */
 export function checkWrangler(jsonc: string): string[] {
   const c = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, ''));
   const errors: string[] = [];
@@ -273,8 +274,12 @@ export function checkWrangler(jsonc: string): string[] {
   if (c.assets?.directory !== './dist-release') errors.push('assets.directory is not ./dist-release (the copy only the release check writes)');
   if (c.assets?.not_found_handling !== '404-page') errors.push('not_found_handling is not "404-page"');
   if (c.assets?.html_handling !== 'auto-trailing-slash') errors.push('html_handling is not "auto-trailing-slash"');
-  if (c.routes || c.route) errors.push('a domain is attached: that waits for the move off the placeholder, on Hari\'s yes');
+  if (c.route) errors.push('a "route" is set: the domain is attached only through "routes" as a custom domain');
+  const r = c.routes;
+  if (!Array.isArray(r) || r.length !== 1 || r[0]?.pattern !== 'hariharanmohan.com' || r[0]?.custom_domain !== true || Object.keys(r[0]).length !== 2)
+    errors.push('routes is not exactly one custom domain, hariharanmohan.com (www redirects to it by a Cloudflare rule)');
   if (c.send_metrics !== false) errors.push('send_metrics is not false');
+  if (c.workers_dev !== false) errors.push('workers_dev is not false: the workers.dev address stays off after the move');
   // Version URLs follow workers_dev only when first set; false here keeps them off after the move (Cloudflare docs).
   if (c.preview_urls !== false) errors.push('preview_urls is not false');
   return errors;
