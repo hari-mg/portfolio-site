@@ -13,6 +13,8 @@ colors:
     rule: "#D3DDE6"
     sky: "#BBD5E9"
     on-sky: "#0C1B2A"
+    band: "#0C1B2A"
+    on-band: "#FFFFFF"
     rule-sky: "rgba(12, 27, 42, 0.22)"
     accent: "#0C1B2A"
     on-accent: "#FFFFFF"
@@ -28,6 +30,8 @@ colors:
     rule: "#2A3947"
     sky: "#1F3B54"
     on-sky: "#E8EEF3"
+    band: "#1F3B54"
+    on-band: "#E8EEF3"
     rule-sky: "rgba(232, 238, 243, 0.22)"
     accent: "#BBD5E9"
     on-accent: "#0C1B2A"
@@ -113,6 +117,7 @@ Source of truth for the look: the direction V mockup (home and sample page, both
 | soft | #3F5163 | #A7B6C4 | second text | 8.18 / 8.57 on ground; 7.38 / 7.70 on panel; 5.38 / 5.59 on sky |
 | sky | #BBD5E9 | #1F3B54 | picture frames, open fact, selected sample | ink on sky 11.45 / 9.91 |
 | panel | #EEF4F9 | #16232F | report table | |
+| band, on-band | #0C1B2A on #FFFFFF text | #1F3B54 with #E8EEF3 text | the sample label band | 17.42 / 9.91 (dark: the sky tone, so the band is no longer the brightest thing on a dark page; UI review 2026-12-18) |
 | line | #5F7286 | #7F91A2 | box borders, connectors | 4.96 / 5.48 on ground (meets 3:1 for graphics) |
 | rule | #D3DDE6 | #2A3947 | dividers only (decorative) | 1.38 / 1.50: never the only sign of a state |
 | accent (button) | #0C1B2A | #BBD5E9 | primary button | text on it 17.42 / 11.45 |
@@ -161,6 +166,7 @@ Front matter `components` holds the values. In words:
 | 10 | In a sample page's feature lists, a screenshot at least four times as wide as tall (a sheet row, an alert strip) takes a full row instead of a third (narrow ones pack together around it, so no row is left with gaps), so its text stays at half size or more at 1440; on a phone it still fits the screen width | Batch 2: sample 2's sheet, spam, Slack and nudge strips showed at under a quarter of their size and could not be read |
 | 11 | Before Onest arrives, text shows in Arial resized to Onest's measurements ("Onest fallback"), so nothing moves when Onest replaces it; pictures keep the space of their own shape before they load, so nothing below them moves either (a near-square picture capped by its frame's height sits centred in the frame) | Batch 3: on a slow network sample 1's page jumped as its first picture and the font arrived (layout shift 0.082 at 1440) |
 | 12 | In the shorter feature lists, the pictures, titles and texts of one row share row lines, so titles line up (pictures sit on the title line); a full-row picture spans the whole row. In the home viewer the panels share one cell, so choosing another sample does not move the page below. Hyphenated words in headings stay whole when they fit ("Lead-to-CRM"). Print uses the light colours, drops the header and footer, and prints the sample label as ink text under an ink rule | Batch 3 fresh design review: titles in one row started up to 106 px apart, the page below the viewer moved 12 px, "Lead-to- / CRM" broke on a phone, the label printed grey at about 2.2:1 and the dark theme printed pale text |
+| 13 | UI review, step 1 (2026-12-18; `research/2026-12-18-design-critique.md` F6, F7, F10, F11, F13): "Not met" in ink, weight 650 (Met stays soft, 500); in "Not in this demo" items the benefit line is ink and the limit line soft, led by a bold ink "Not in this demo:"; the sample label band uses `band` (navy in light, the sky tone in dark); the In, Build, Out boxes share one height with their text centred; the misses list is indented 2.25em so two-digit numbers stay inside the section edge | The eye reads the result and the benefit first; the label band no longer outshines a dark page |
 
 ## Do's and Don'ts
 

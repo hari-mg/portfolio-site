@@ -6,32 +6,30 @@
 // 1. The working tree is clean, so the proof names exactly the commit that passed.
 // 2. Every suite: `npm run all` (typecheck, unit tests, fixture, one-sample, release and preview page checks, browser
 //    tests), run without the launch settings so the other builds stay as they are tested.
-// 3. The launch build into dist/ with SITE_ANALYTICS_TOKEN (from the Web Analytics site Hari adds) and SITE_CODE_URL
-//    (the public repo): the page checks with at least one listed sample, the launch check (snippet, privacy line, code
-//    link) and the daily demo check (every listed demo and code answers).
+// 3. The launch build into dist/ with SITE_ANALYTICS=1 (the privacy line; Cloudflare adds its counter at the edge) and
+//    SITE_CODE_URL (the public repo): the page checks with at least one listed sample, the launch check (privacy line,
+//    code link, no counter of our own) and the daily demo check (every listed demo and code answers).
 // 4. dist/ is copied to dist-release/, which is what the deploy sends.
-// Usage: SITE_ANALYTICS_TOKEN=... SITE_CODE_URL=... npm run check:release
+// Usage: SITE_CODE_URL=... npm run check:release
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkLaunch, checkToken, checkUrls, distHash, fetchWithRetry } from './kit.ts';
+import { checkLaunch, checkUrls, distHash, fetchWithRetry } from './kit.ts';
 
 const out = (cmd: string, args: string[]) => spawnSync(cmd, args, { encoding: 'utf8' }).stdout.trim();
-const token = process.env.SITE_ANALYTICS_TOKEN ?? '';
 const code = process.env.SITE_CODE_URL ?? '';
 const fail = (why: string) => { console.error(`\nRelease check FAILED: ${why}. Nothing may be released.`); process.exit(1); };
 
 rmSync('.release-check', { recursive: true, force: true });
 rmSync('dist-release', { recursive: true, force: true });
-if (!token || !code) fail('set SITE_ANALYTICS_TOKEN and SITE_CODE_URL: a release carries the analytics snippet and the code link');
-if (checkToken(token).length) fail(checkToken(token)[0]);
+if (!code) fail('set SITE_CODE_URL: a release carries the code link');
 if (!/^https:\/\/github\.com\/hari-mg\/[A-Za-z0-9._-]+$/.test(code)) fail(`SITE_CODE_URL "${code}" is not a github.com/hari-mg repository`);
 if (out('git', ['status', '--porcelain'])) fail('commit or stash your changes first; the proof must name a clean commit');
 const head = out('git', ['rev-parse', 'HEAD']);
 
 const plain = { ...process.env };
-for (const k of ['SITE_ANALYTICS_TOKEN', 'SITE_CODE_URL', 'SITE_PREVIEW', 'SITE_FIXTURES', 'SITE_FIXTURE_LIMIT', 'SITE_OUT']) delete plain[k];
-const launch = { ...plain, SITE_ANALYTICS_TOKEN: token, SITE_CODE_URL: code };
+for (const k of ['SITE_ANALYTICS', 'SITE_ANALYTICS_TOKEN', 'SITE_CODE_URL', 'SITE_PREVIEW', 'SITE_FIXTURES', 'SITE_FIXTURE_LIMIT', 'SITE_OUT']) delete plain[k];
+const launch = { ...plain, SITE_ANALYTICS: '1', SITE_CODE_URL: code };
 const steps: [string, string[], NodeJS.ProcessEnv][] = [
   ['npm', ['run', 'all'], plain],
   ['npx', ['eleventy', '--quiet'], launch],
@@ -44,7 +42,7 @@ for (const [cmd, args, env] of steps) {
 }
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const pages = Object.fromEntries(walk('dist').filter((f) => f.endsWith('.html')).map((f) => [f, readFileSync(f, 'utf8')]));
-const launchProblems = checkLaunch(pages, { token, code });
+const launchProblems = checkLaunch(pages, { code });
 if (launchProblems.length) fail(`the launch build:\n- ${launchProblems.join('\n- ')}`);
 // The site's own public code, which every page links to, must answer too.
 const codeProblems = await checkUrls([{ slug: 'site', what: 'code', url: code }], fetchWithRetry);

@@ -49,11 +49,11 @@ eleventyComputed:
 <thead><tr><th scope="col">Pass mark</th><th scope="col">Target</th><th scope="col">Demo model<span>{{ s.report.demo_model.name }}</span><span class="dt">{{ s.report.demo_model.detail }}</span></th><th scope="col" class="wk">Working model<span>{{ s.report.working_model.name }}</span><span class="dt">{{ s.report.working_model.detail }}</span></th></tr></thead>
 <tbody>
 {%- for m in s.report.marks %}
-<tr><th scope="row">{{ m.name }}</th><td>{{ m.target }}</td><td class="got" data-m="Demo model">{{ m.demo.value }}<span class="met">{{ 'Met' if m.demo.met else 'Not met' }}</span></td>
-{%- if m.working == 'live demo only' %}<td data-m="Working model" class="na">Live demo only</td>{% else %}<td data-m="Working model" class="got">{{ m.working.value }}<span class="met">{{ 'Met' if m.working.met else 'Not met' }}</span></td>{% endif %}</tr>
+<tr><th scope="row">{{ m.name }}</th><td>{{ m.target }}</td><td class="got" data-m="Demo model">{{ m.demo.value }}<span class="met{% if not m.demo.met %} no{% endif %}">{{ 'Met' if m.demo.met else 'Not met' }}</span></td>
+{%- if m.working == 'live demo only' %}<td data-m="Working model" class="na">Live demo only</td>{% else %}<td data-m="Working model" class="got">{{ m.working.value }}<span class="met{% if not m.working.met %} no{% endif %}">{{ 'Met' if m.working.met else 'Not met' }}</span></td>{% endif %}</tr>
 {%- endfor %}
 </tbody>
-<tfoot><tr><td colspan="3" class="sp"></td><td class="imp">The score improves with a better model and harness: the working-model column is the same test set on a stronger model.</td></tr></tfoot></table></div>
+<tfoot><tr><td colspan="3" class="sp"></td><td class="imp">The same test cases on both models. The results are quoted for the working model; the demo model runs the free public demo.</td></tr></tfoot></table></div>
 {%- if s.report.demo_note %}
 <p class="note dn">About the demo model's run: {{ s.report.demo_note }}</p>{% endif %}
 {%- if s.report.misses.length %}
@@ -79,7 +79,7 @@ eleventyComputed:
 {%- if off.length %}
 
 <section class="block"><h2>Built and tested, kept out of the public demo</h2><ul class="more" role="list">
-{%- for f in off %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p><p class="off">{{ f.not_in_demo }}</p></li>{% endfor %}
+{%- for f in off %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p><p class="off">{% if f.not_in_demo.startsWith("Not in this demo:") %}<strong>Not in this demo:</strong>{{ f.not_in_demo.slice(17) }}{% else %}{{ f.not_in_demo }}{% endif %}</p></li>{% endfor %}
 </ul></section>
 {%- endif %}
 

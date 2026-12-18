@@ -6,7 +6,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
-const BEACON_REPORT = 'https://cloudflareinsights.com';
+/** The footer line a release page carries; Cloudflare then adds its own counter at the edge (automatic setup). */
+const COUNTED = 'Visits are counted by Cloudflare Web Analytics';
 const YEAR = 'public, max-age=31536000, immutable';
 const MONTH = 'public, max-age=2592000';
 const PICTURE_CSP = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'";
@@ -24,13 +25,14 @@ export function inlineScriptHashes(pages: string[]): string[] {
   return [...out].sort();
 }
 
-const hasBeacon = (pages: string[]) => pages.some((h) => h.includes(`${BEACON_SCRIPT}/beacon.min.js`));
+const countsVisits = (pages: string[]) => pages.some((h) => h.includes(COUNTED));
 
-/** The `_headers` file (Cloudflare static assets): a strict policy for every page, Cloudflare's analytics beacon
- *  allowed only when the pages carry it (SPEC section 6 Headers; Cloudflare's CSP reference lists script-src
- *  static.cloudflareinsights.com and connect-src cloudflareinsights.com for Web Analytics, read 2026-12-16). */
+/** The `_headers` file (Cloudflare static assets): a strict policy for every page. When the pages say visits are
+ *  counted, Cloudflare's own counter (added at the edge) may load from static.cloudflareinsights.com; it reports to
+ *  the site's own /cdn-cgi/rum, so connect-src stays 'self' (Cloudflare's Web Analytics FAQ; analytics test
+ *  2026-12-18, Hari: "Yes, build the fix"). */
 export function buildHeaders(pages: string[]): string {
-  const beacon = hasBeacon(pages);
+  const beacon = countsVisits(pages);
   const csp = [
     "default-src 'none'",
     `script-src 'self' ${inlineScriptHashes(pages).join(' ')}${beacon ? ` ${BEACON_SCRIPT}` : ''}`,
@@ -38,7 +40,7 @@ export function buildHeaders(pages: string[]): string {
     "img-src 'self'",
     "font-src 'self'",
     "media-src 'self'",
-    `connect-src 'self'${beacon ? ` ${BEACON_REPORT}` : ''}`,
+    "connect-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
@@ -99,10 +101,7 @@ export function checkHeaders(headers: string, pages: string[], addresses: string
       if (!dir('default-src').includes("'none'") && !dir('default-src').includes("'self'")) add('default-src is not limited');
       for (const d of ['frame-ancestors', 'object-src', 'base-uri', 'form-action']) if (dir(d).join(' ') !== "'none'") add(`${d} is not 'none'`);
       if (dir('media-src').join(' ') !== "'self'") add("media-src is not 'self' (a sample's video would not play)");
-      if (hasBeacon(pages)) {
-        if (!scripts.includes(BEACON_SCRIPT)) add(`the pages load the analytics beacon, but script-src lacks ${BEACON_SCRIPT}`);
-        if (!dir('connect-src').includes(BEACON_REPORT)) add(`the pages load the analytics beacon, but connect-src lacks ${BEACON_REPORT}`);
-      }
+      if (countsVisits(pages) && !scripts.includes(BEACON_SCRIPT)) add(`the pages say visits are counted, but script-src lacks ${BEACON_SCRIPT} (Cloudflare's counter)`);
     }
     if (h['x-content-type-options'] !== 'nosniff') add('X-Content-Type-Options: nosniff is missing');
     if (h['x-frame-options'] !== 'DENY') add('X-Frame-Options: DENY is missing');
@@ -257,13 +256,6 @@ export function checkWorkflow(yml: string): string[] {
   return errors;
 }
 
-/** The Web Analytics site token goes into every page's beacon attribute: letters and digits only (recheck,
- *  2026-12-16), so a pasted quote, space or line break cannot reach the page. Whether it is the right token shows
- *  only in the dashboard after the release (RELEASE.md, each release, step 3). */
-export function checkToken(token: string): string[] {
-  return /^[A-Za-z0-9]{16,64}$/.test(token) ? [] : [`the analytics token "${token.slice(0, 70)}" is not 16 to 64 letters and digits`];
-}
-
 /** wrangler.jsonc: a Worker that only serves the built files (SPEC section 6, Hosting), on one custom domain, the apex
  *  (the move off the placeholder, Hari 2026-12-17: "Yes, start the move"); www is not attached: a Cloudflare rule
  *  redirects it to the apex (RELEASE.md). */
@@ -285,14 +277,14 @@ export function checkWrangler(jsonc: string): string[] {
   return errors;
 }
 
-/** The launch build (INTERVIEW batches 4 and 5): every page loads the analytics beacon with the site's token, says so
- *  in the footer, and links the public code as "How this site is built". */
-export function checkLaunch(pages: Record<string, string>, env: { token: string; code: string }): string[] {
+/** The launch build (INTERVIEW batches 4 and 5): every page says visits are counted and links the public code as
+ *  "How this site is built". It loads no counter of its own: Cloudflare adds its counter at the edge, and a tag of
+ *  ours would be read first and send the visits to Cloudflare's central address, which refuses them (analytics test,
+ *  2026-12-18). */
+export function checkLaunch(pages: Record<string, string>, env: { code: string }): string[] {
   const errors: string[] = [];
   for (const [file, html] of Object.entries(pages)) {
-    const beacon = html.match(/<script defer src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "([^"]*)"\}'><\/script>/);
-    if (!beacon) errors.push(`${file}: no analytics snippet`);
-    else if (beacon[1] !== env.token) errors.push(`${file}: the analytics token is not the one given`);
+    if (/data-cf-beacon|cloudflareinsights\.com/i.test(html)) errors.push(`${file}: the page loads its own counter (Cloudflare adds its own; ours would stop visits being counted)`);
     if (!html.includes('Visits are counted by Cloudflare Web Analytics, without cookies.')) errors.push(`${file}: no privacy line in the footer`);
     if (!html.includes(`href="${env.code}">How this site is built</a>`)) errors.push(`${file}: no "How this site is built" link to the public code`);
   }

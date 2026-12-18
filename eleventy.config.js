@@ -76,7 +76,7 @@ export default function (config) {
       cpSync(x.from, `${OUT}/samples/${x.slug}/img/${basename(x.from)}`);
     }
     // The headers and redirects the host serves (batch 4), made from the pages just built, so the policy always
-    // carries the hash of the inline theme script and allows the analytics beacon only when the pages load it.
+    // carries the hash of the inline theme script and allows Cloudflare's counter only when the pages say visits are counted.
     const html = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? html(join(dir, e.name)) : e.name.endsWith('.html') ? [readFileSync(join(dir, e.name), 'utf8')] : []);
     writeFileSync(`${OUT}/_headers`, buildHeaders(html(OUT)));

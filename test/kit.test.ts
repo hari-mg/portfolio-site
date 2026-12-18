@@ -2,11 +2,12 @@
 // Decision each feeds: whether the kit is ready for the first release once sample 1 is live and Hari says yes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkLaunch, distHash, pngMetadata, headersFor, checkToken } from '../scripts/kit.ts';
+import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
 
 const THEME = '<script>(function(){document.documentElement.dataset.theme="light"})()</script>';
 const page = (extra = '') => `<!DOCTYPE html><html><head>${THEME}<script src="/assets/site.js" defer></script></head><body>x${extra}</body></html>`;
-const BEACON = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "abc"}'></script>`;
+// A release page says visits are counted; Cloudflare adds its own counter at the edge (2026-12-18 analytics test).
+const COUNTED = '<footer><p class="fine">Visits are counted by Cloudflare Web Analytics, without cookies.</p></footer>';
 
 test('inline script hashes: one sha256 per distinct inline script, none for external scripts', () => {
   const h = inlineScriptHashes([page(), page()]);
@@ -15,19 +16,25 @@ test('inline script hashes: one sha256 per distinct inline script, none for exte
   assert.deepEqual(inlineScriptHashes(['<script src="/x.js"></script>']), []);
 });
 
-test('headers: the policy built from the pages passes its own check, with and without the analytics beacon', () => {
-  for (const pages of [[page()], [page(BEACON)]]) {
+test('headers: the policy built from the pages passes its own check, with and without counted visits', () => {
+  for (const pages of [[page()], [page(COUNTED)]]) {
     assert.deepEqual(checkHeaders(buildHeaders(pages), pages), []);
   }
 });
 
+test('headers: pages that count visits allow Cloudflare\'s counter script, which reports to the site itself', () => {
+  const csp = (pages: string[]) => buildHeaders(pages).match(/Content-Security-Policy: ([^\n]*)/)![1];
+  assert.match(csp([page(COUNTED)]), /script-src [^;]* https:\/\/static\.cloudflareinsights\.com/);
+  assert.match(csp([page(COUNTED)]), /connect-src 'self';/);
+  assert.doesNotMatch(csp([page()]), /cloudflareinsights/);
+});
+
 test('headers: the check fails a policy that misses the theme script, the beacon, a header, or allows inline scripts', () => {
-  const pages = [page(BEACON)];
+  const pages = [page(COUNTED)];
   const good = buildHeaders(pages);
   const cases: [string, RegExp][] = [
     [good.replace(/'sha256-[^']+'/, "'sha256-AAAA'"), /inline script/],
     [good.replace(/ https:\/\/static\.cloudflareinsights\.com/, ''), /static\.cloudflareinsights\.com/],
-    [good.replace(/ https:\/\/cloudflareinsights\.com/, ''), /cloudflareinsights\.com/],
     [good.replace(/\n\s*X-Content-Type-Options: nosniff/, ''), /X-Content-Type-Options/],
     [good.replace(/\n\s*Referrer-Policy: [^\n]*/, ''), /Referrer-Policy/],
     [good.replace(/\n\s*Permissions-Policy: [^\n]*/, ''), /Permissions-Policy/],
@@ -240,21 +247,17 @@ test('wrangler.jsonc: static files from dist-release only (the copy the release 
   assert.match(checkWrangler(text.replace('"workers_dev": false,', '')).join('\n'), /workers_dev/);
 });
 
-test('analytics token: letters and digits only, so a pasted quote, space or line cannot reach the page', () => {
-  assert.deepEqual(checkToken('0123456789abcdef0123456789abcdef'), []);
-  for (const bad of ['', 'abc', '0123456789abcdef0123456789abcde"', '0123456789abcdef 0123456789abcdef', 'data-cf-beacon=x']) assert.match(checkToken(bad).join('\n'), /token/, bad);
-});
-
-test('launch build: every page carries the analytics snippet with its token, the privacy line and the code link', () => {
-  const foot = (t = 'tok123', code = 'https://github.com/hari-mg/hariharanmohan.com') =>
-    `<footer><p class="fine">Visits are counted by Cloudflare Web Analytics, without cookies.</p><p class="fine"><a class="link" href="${code}">How this site is built</a></p></footer>` +
-    `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${t}"}'></script>`;
-  const env = { token: 'tok123', code: 'https://github.com/hari-mg/hariharanmohan.com' };
+test('launch build: every page says visits are counted and links the code, and loads no counter of its own', () => {
+  const code = 'https://github.com/hari-mg/hariharanmohan.com';
+  const foot = (extra = '') =>
+    `<footer><p class="fine">Visits are counted by Cloudflare Web Analytics, without cookies.</p><p class="fine"><a class="link" href="${code}">How this site is built</a></p></footer>${extra}`;
+  const env = { code };
   assert.deepEqual(checkLaunch({ 'index.html': foot() }, env), []);
-  assert.match(checkLaunch({ 'index.html': '<footer></footer>' }, env).join('\n'), /analytics/);
-  assert.match(checkLaunch({ 'index.html': foot('other') }, env).join('\n'), /token/);
   assert.match(checkLaunch({ 'index.html': foot().replace('Visits are counted', 'Visits') }, env).join('\n'), /privacy/);
-  assert.match(checkLaunch({ 'index.html': foot('tok123', 'https://github.com/x/y') }, env).join('\n'), /code/);
+  assert.match(checkLaunch({ 'index.html': foot().replace(code, 'https://github.com/x/y') }, env).join('\n'), /code/);
+  // Our own tag would be read first and steer Cloudflare's counter to its central address, which refuses the visits.
+  for (const own of [`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "abc"}'></script>`, `<div data-cf-beacon='{"token": "abc"}'></div>`])
+    assert.match(checkLaunch({ 'index.html': foot(own) }, env).join('\n'), /own counter/, own);
 });
 
 test('the deploy sends what the release check built: a hash of the build folder, changed by any file', async () => {

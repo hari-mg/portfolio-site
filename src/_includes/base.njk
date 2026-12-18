@@ -33,13 +33,11 @@
 {%- if footHire %}
 <p class="hire">{{ site.hire }}</p>{% endif %}
 <p class="fine">{{ site.fine }}</p>
-{%- if site.analyticsToken %}
+{%- if site.analytics %}
 <p class="fine">{{ site.privacy }}</p>{% endif %}
 {%- if site.codeUrl %}
 <p class="fine"><a class="link" href="{{ site.codeUrl }}">How this site is built</a></p>{% endif %}
 </footer>
 <script src="/assets/site.js" defer></script>
-{%- if site.analyticsToken %}
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.analyticsToken }}"}'></script>{% endif %}
 </body>
 </html>

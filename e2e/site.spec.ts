@@ -261,7 +261,7 @@ test('sample page: label, two-model report with words, misses, every feature, de
   await expect(head).toContainText('Demo model');
   await expect(head).toContainText('Working model');
   await expect(page.locator('.rep tbody')).toContainText('Met');
-  await expect(page.locator('.rep')).toContainText('The score improves with a better model and harness');
+  await expect(page.locator('.rep')).toContainText('The same test cases on both models');
   await expect(page.locator('.report')).toContainText('Results from the release run of');
   await expect(page.getByRole('heading', { name: 'The misses, explained' })).toBeVisible();
   await expect(page.locator('[data-feature]')).toHaveCount(5);

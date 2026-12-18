@@ -57,18 +57,22 @@ test('the built policy blocks nothing the pages use: both themes, viewer tabs, f
   expect(errors).toEqual([]);
 });
 
-test('with the analytics beacon on the page, the policy lets it load and report, and still blocks any other host', async ({ page }) => {
-  const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "test"}'></script>`;
-  const pages = ['/', '/samples/doc-qa/'].map((p) => readFileSync(`dist-preview${p}index.html`, 'utf8').replace('</body>', `${beacon}</body>`));
+test('on a page that counts visits, the policy lets Cloudflare\'s counter load and report to the site, and blocks any other host', async ({ page }) => {
+  // A release page says visits are counted; Cloudflare adds its own counter tag at the edge, which reports to the
+  // site's own /cdn-cgi/rum (2026-12-18 analytics test). Built here as Cloudflare injects it.
+  const counted = '<p class="fine">Visits are counted by Cloudflare Web Analytics, without cookies.</p></footer>';
+  const injected = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vtest" data-cf-beacon='{"version":"2024.11.0","token":"test","r":1}' crossorigin="anonymous"></script>`;
+  const edit = (html: string) => html.replace('</footer>', counted).replace('</body>', `${injected}</body>`);
+  const pages = ['/', '/samples/doc-qa/'].map((p) => edit(readFileSync(`dist-preview${p}index.html`, 'utf8')).replace(injected, ''));
   const file = buildHeaders(pages);
-  // The beacon and its report are answered here, so nothing leaves this machine.
+  // The counter and its report are answered here, so nothing leaves this machine.
   const reached: string[] = [];
-  await page.route('https://static.cloudflareinsights.com/**', (r) => { reached.push('beacon'); return r.fulfill({ contentType: 'text/javascript', body: "fetch('https://cloudflareinsights.com/cdn-cgi/rum', { method: 'POST', body: '{}' }).catch(() => {});" }); });
-  await page.route('https://cloudflareinsights.com/**', (r) => { reached.push('report'); return r.fulfill({ status: 204, body: '' }); });
+  await page.route('https://static.cloudflareinsights.com/**', (r) => { reached.push('counter'); return r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: "fetch('/cdn-cgi/rum', { method: 'POST', body: '{}' }).catch(() => {});" }); });
   await page.route('https://elsewhere.example/**', (r) => { reached.push('elsewhere'); return r.fulfill({ contentType: 'text/javascript', body: '' }); });
   await page.route(`${BASE}/**`, async (route) => {
+    if (new URL(route.request().url()).pathname === '/cdn-cgi/rum') { reached.push('report'); return route.fulfill({ status: 204, body: '' }); }
     const r = await route.fetch();
-    const body = r.headers()['content-type']?.includes('text/html') ? (await r.text()).replace('</body>', `${beacon}</body>`) : await r.body();
+    const body = r.headers()['content-type']?.includes('text/html') ? edit(await r.text()) : await r.body();
     await route.fulfill({ response: r, body, headers: { ...r.headers(), ...headersFor(file, new URL(route.request().url()).pathname) } });
   });
   await page.addInitScript(() => {
@@ -76,7 +80,7 @@ test('with the analytics beacon on the page, the policy lets it load and report,
     document.addEventListener('securitypolicyviolation', (e) => (window as any).__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await expect.poll(() => reached.slice().sort()).toEqual(['beacon', 'report']);
+  await expect.poll(() => reached.slice().sort()).toEqual(['counter', 'report']);
   expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
   // Any other outside script is refused.
   await page.evaluate(() => { const s = document.createElement('script'); s.src = 'https://elsewhere.example/x.js'; document.body.append(s); });

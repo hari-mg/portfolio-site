@@ -20,5 +20,5 @@
 {%- endmacro -%}
 
 {%- macro flow(f) -%}
-<div class="sch" role="group" aria-label="What goes in, the build, what comes out"><span class="nd">{{ f.in | nw | safe }}</span><i class="ln" aria-hidden="true"></i><span class="nd core">{{ f.build | nw | safe }}</span><i class="ln" aria-hidden="true"></i><span class="nd">{{ f.out | nw | safe }}</span></div>
+<div class="sch" role="group" aria-label="What goes in, the build, what comes out"><span class="nd"><span>{{ f.in | nw | safe }}</span></span><i class="ln" aria-hidden="true"></i><span class="nd core"><span>{{ f.build | nw | safe }}</span></span><i class="ln" aria-hidden="true"></i><span class="nd"><span>{{ f.out | nw | safe }}</span></span></div>
 {%- endmacro -%}

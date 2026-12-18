@@ -81,11 +81,9 @@ test('contact details: platform and social links fail; allowed hosts pass', () =
   assert.deepEqual(checkContact('<a href="https://doc-qa.hariharanmohan.com/">demo</a> <a href="https://github.com/hari-mg/doc-qa">code</a> <a href="/samples/doc-qa/">case</a>'), []);
 });
 
-test('contact details: the analytics beacon passes only as that one script; its host as a link, or another script there, fails', () => {
-  const beacon = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "abc"}'></script>`;
-  assert.deepEqual(checkContact(beacon), []);
+test('contact details: the site loads no outside script, Cloudflare\'s counter included (Cloudflare adds that one at the edge)', () => {
+  assert.ok(checkContact(`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "abc"}'></script>`).length > 0);
   assert.ok(checkContact('<a href="https://static.cloudflareinsights.com/beacon.min.js">x</a>').length > 0);
-  assert.ok(checkContact('<script src="https://static.cloudflareinsights.com/other.js"></script>').length > 0);
   assert.ok(checkContact('<img src="https://static.cloudflareinsights.com/beacon.min.js">').length > 0);
 });
 
@@ -120,6 +118,16 @@ test('D-59 on the page: each feature appears, and each off-demo one with its "No
   const off = r.features.find((f: any) => !f.in_demo);
   assert.ok(checkFeatures(r, html.replace(off.not_in_demo, 'nothing')).length > 0);
   assert.ok(checkFeatures(r, html.replace('data-feature="cites"', 'data-feature="gone"')).length > 0);
+});
+
+test('D-59 on the page: an off-demo line split by its bold lead-in still counts; a changed line still fails (UI review 2026-12-18)', () => {
+  const r = clone(goodRecord);
+  const off = r.features.find((f: any) => !f.in_demo);
+  assert.ok(off.not_in_demo.startsWith('Not in this demo:'));
+  const split = (t: string) => `<strong>Not in this demo:</strong>${t.slice(17)}`;
+  const html = r.features.map((f: any) => `<li data-feature="${f.id}"><h3>${f.feature}</h3><p>${f.in_demo ? f.benefit : split(f.not_in_demo)}</p></li>`).join('');
+  assert.deepEqual(checkFeatures(r, html), []);
+  assert.ok(checkFeatures(r, html.replace(off.not_in_demo.slice(17), ' something else')).length > 0);
 });
 
 // Audit of batch 1 (2026-12-16): inputs that slipped past the first version of the checks.

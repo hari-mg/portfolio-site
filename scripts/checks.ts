@@ -76,8 +76,6 @@ export function checkHomeResults(text: string): string[] {
 
 const ALLOWED_HOSTS = [/^([a-z0-9-]+\.)?hariharanmohan\.com$/];
 const ALLOWED_GITHUB = /^https:\/\/github\.com\/hari-mg(\/|$)/;
-/** Cloudflare Web Analytics' beacon (INTERVIEW batch 4: "Yes, count visitors"): allowed only as this exact script. */
-const BEACON = /<script\b[^>]*\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js"[^>]*><\/script>/gi;
 /** Hiring platforms and profiles never named on the site (the hire line names no platform). Social and chat
  * networks may be named as what a sample works with ("A WhatsApp support bot"); links to them fail the host list. */
 const PLATFORMS = /\b(upwork|contra|fiverr|toptal|freelancer\.com|linkedin|braintrust|a\.team|wellfound|peopleperhour|guru\.com)\b/i;
@@ -99,7 +97,7 @@ export function unescapeHtml(s: string): string {
 export function checkContact(html: string): string[] {
   const errors: string[] = [];
   if (/<form\b/i.test(html)) errors.push('a form on the page');
-  for (const m of html.replace(BEACON, '').matchAll(/\b(?:href|src|action|formaction|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+  for (const m of html.matchAll(/\b(?:href|src|action|formaction|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     let href = unescapeHtml(m[1] ?? m[2] ?? m[3] ?? '').trim();
     if (/^(mailto|tel|sms|callto|skype|whatsapp):/i.test(href)) { errors.push(`contact link: ${href}`); continue; }
     if (href.startsWith('//')) href = `https:${href}`;
@@ -172,7 +170,8 @@ export function checkFeatures(r: any, html: string): string[] {
   const text = textOf(html);
   for (const f of r.features) {
     if (!html.includes(`data-feature="${f.id}"`)) errors.push(`${r.slug}: feature "${f.id}" is not on the page`);
-    if (!f.in_demo && !plainQuotes(text).includes(plainQuotes(f.not_in_demo))) errors.push(`${r.slug}: feature "${f.id}" is off the demo but its "Not in this demo" line is missing`);
+    // Spaces collapsed: a tag inside the line (the bold "Not in this demo:") becomes a space in textOf.
+    if (!f.in_demo && !plainQuotes(text).replace(/\s+/g, ' ').includes(plainQuotes(f.not_in_demo).replace(/\s+/g, ' '))) errors.push(`${r.slug}: feature "${f.id}" is off the demo but its "Not in this demo" line is missing`);
   }
   return errors;
 }
