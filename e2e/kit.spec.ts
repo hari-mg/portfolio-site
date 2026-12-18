@@ -32,7 +32,7 @@ test('the built policy blocks nothing the pages use: both themes, viewer tabs, f
   for (const theme of ['light', 'dark']) {
     for (const path of PAGES) {
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
-      await page.selectOption('#theme', theme);
+      await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: theme === 'light' ? 'Light' : 'Dark' }).click();
       if (path === '/') {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.locator('#tab-lead-to-crm').click();

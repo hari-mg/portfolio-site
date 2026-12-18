@@ -174,21 +174,59 @@ test('launch day, one sample: the picture sits beside its words, no list, captur
   }
 });
 
-test('theme switch: follows the device, then Dark and Light are remembered after reload', async ({ page }) => {
+test('theme switch: three words, Auto, Light and Dark; follows the device, then Dark and Light are remembered after reload', async ({ page }) => {
+  // Option B (Hari, 2026-12-18: "Yes, option B"): three words in the header, the current one marked, no box.
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  const select = page.getByLabel('Theme');
-  await expect(select).toHaveValue('system');
-  await select.selectOption('light');
+  const group = page.getByRole('group', { name: 'Theme' });
+  await expect(group.getByRole('button')).toHaveText(['Auto', 'Light', 'Dark']);
+  await expect(page.locator('select')).toHaveCount(0);
+  const pressed = () => group.locator('button[aria-pressed="true"]');
+  await expect(pressed()).toHaveText(['Auto']);
+  await group.getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(pressed()).toHaveText(['Light']);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.getByLabel('Theme')).toHaveValue('light');
-  await page.getByLabel('Theme').selectOption('system');
+  await expect(pressed()).toHaveText(['Light']);
+  await group.getByRole('button', { name: 'Auto' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(pressed()).toHaveText(['Auto']);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // Keyboard: Tab reaches each word, Enter picks it.
+  await group.getByRole('button', { name: 'Dark' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('theme switch looks like the menu, not a form field: no box, the current word in ink and underlined, on the name\'s line on a phone', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const group = page.getByRole('group', { name: 'Theme' });
+    for (const b of await group.getByRole('button').all()) {
+      const st = await b.evaluate((e) => { const c = getComputedStyle(e); return { top: c.borderTopWidth, left: c.borderLeftWidth, bg: c.backgroundColor }; });
+      expect(st, `${width}: no box around a theme word`).toEqual({ top: '0px', left: '0px', bg: 'rgba(0, 0, 0, 0)' });
+      const box = (await b.boundingBox())!;
+      expect(box.height, `${width}: touch height`).toBeGreaterThanOrEqual(44);
+      expect(box.width, `${width}: touch width`).toBeGreaterThanOrEqual(44);
+    }
+    const on = await group.locator('[aria-pressed="true"]').evaluate((e) => { const c = getComputedStyle(e); return { line: c.textDecorationLine, weight: Number(c.fontWeight) }; });
+    expect(on.line).toBe('underline');
+    expect(on.weight).toBeGreaterThanOrEqual(600);
+    const off = await group.locator('[aria-pressed="false"]').first().evaluate((e) => getComputedStyle(e).textDecorationLine);
+    expect(off).toBe('none');
+    const nav = await page.locator('header nav a').first().evaluate((e) => getComputedStyle(e).fontSize);
+    expect(await group.getByRole('button').first().evaluate((e) => getComputedStyle(e).fontSize), 'same size as the menu').toBe(nav);
+    if (width === 390) {
+      const name = (await page.locator('header .mark').boundingBox())!;
+      const sw = (await group.boundingBox())!;
+      expect(Math.abs((sw.y + sw.height / 2) - (name.y + name.height / 2)), 'on the name\'s line').toBeLessThan(12);
+      expect(sw.x + sw.width, 'inside the screen').toBeLessThanOrEqual(390 - 16);
+    }
+  }
 });
 
 test('the theme is set before the page paints (no flash of the wrong theme)', async ({ page }) => {

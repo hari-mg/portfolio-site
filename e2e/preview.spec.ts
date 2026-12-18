@@ -213,9 +213,22 @@ test('sample 2 page: both models named, every mark in words, the misses and the 
   await expect(page.getByText('Results from the release run of 15 December 2026, Claude Sonnet 5.5.', { exact: false })).toBeVisible();
 });
 
-test('sample 1 page: says plainly that no release run exists yet, and lists every feature', async ({ page }) => {
+// Sample 1's release report (its p4 runs, imported 2026-12-18): Claude Sonnet 5.5 the working model, Gemma 4 26B the
+// demo's; the marks that describe only the live demo say so in the working model's column.
+test('sample 1 page: both models named, every mark in words, the misses and its one line at 100%, every feature', async ({ page }) => {
   await page.goto(BASE + '/samples/doc-qa/');
-  await expect(page.getByText(/No release run yet/)).toBeVisible();
+  await expect(page.getByText(/No release run yet/)).toHaveCount(0);
+  const table = page.locator('table.rep');
+  await expect(table).toContainText('Claude Sonnet 5.5');
+  await expect(table).toContainText('Gemma 4 26B');
+  await expect(table.locator('tbody tr')).toHaveCount(7);
+  await expect(table).toContainText('96% (24 of 25)');
+  await expect(table).toContainText('84% (21 of 25)');
+  await expect(table).toContainText('Live demo only');
+  const rec = JSON.parse(readFileSync('content/samples/doc-qa/sample.json', 'utf8'));
+  expect(rec.report.misses.length).toBe(5);
+  await expect(page.locator('.misses2 li')).toHaveCount(5);
+  await expect(page.getByText('Off-topic and misuse questions declined; hand-offs sent to a person').first()).toBeVisible();
   await expect(page.locator('[data-feature]')).toHaveCount(15);
 });
 
@@ -230,3 +243,16 @@ for (const theme of THEMES) for (const width of [1440, 390]) {
     }
   });
 }
+
+// Each sample page's header "Try the demo" opens that sample's own demo (2026-12-18: the header list was filled once,
+// from the first sample, so sample 2's header opened sample 1's demo).
+test('header "Try the demo" on each sample page opens that sample\'s own demo', async ({ page }) => {
+  for (const slug of ['doc-qa', 'lead-to-crm']) {
+    const rec = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
+    await page.goto(BASE + `/samples/${slug}/`);
+    const links = page.locator('header nav a', { hasText: 'Try the demo' });
+    if (!rec.demo_url) { await expect(links).toHaveCount(0); continue; }
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAttribute('href', rec.demo_url);
+  }
+});

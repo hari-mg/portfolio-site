@@ -11,7 +11,7 @@ eleventyComputed:
   label: "Sample project with made-up data. {{ s.company | safe }} is not a real company."
   nav:
     - { href: "/#work", text: "All samples" }
-    - { href: "{{ s.demo_url }}", text: "Try the demo" }
+    - { demo: true, text: "Try the demo" }
 ---
 {%- from "macros.njk" import pic, flow with context -%}
 {%- set featured = [] %}{% set more = [] %}{% set off = [] -%}

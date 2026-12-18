@@ -41,7 +41,7 @@ test('iPhone WebKit: facts open by tap, one at a time; every sample shows; the t
   await expect(facts.nth(2)).toHaveAttribute('open', '');
   await expect(facts.nth(1)).not.toHaveAttribute('open', '');
   for (const v of await page.locator('.stage .vp').all()) await expect(v).toBeVisible();
-  await page.selectOption('#theme', 'dark');
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).tap();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 

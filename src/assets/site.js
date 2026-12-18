@@ -1,18 +1,17 @@
-// The site's one script (under 3 KB): the theme switch, the viewer tabs, closing the facts on a phone.
+// The site's one script (under 3 KB): the theme switch (Auto, Light, Dark), the viewer tabs, closing the facts on a phone.
 // The page works without it: every sample shows, the theme follows the device.
 (function () {
   var d = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)');
-  function stored() { try { return localStorage.getItem('theme'); } catch (e) { return null; } }
-  function apply() { var s = stored(); d.dataset.theme = s === 'light' || s === 'dark' ? s : mq.matches ? 'dark' : 'light'; }
-  var sel = document.getElementById('theme');
-  if (sel) {
-    var s = stored();
-    sel.value = s === 'light' || s === 'dark' ? s : 'system';
-    sel.addEventListener('change', function () {
-      try { if (sel.value === 'system') localStorage.removeItem('theme'); else localStorage.setItem('theme', sel.value); } catch (e) {}
-      apply();
-    });
+  function stored() { try { var s = localStorage.getItem('theme'); return s === 'light' || s === 'dark' ? s : ''; } catch (e) { return ''; } }
+  var btns = document.querySelectorAll('.theme button');
+  function apply() {
+    var s = stored(); d.dataset.theme = s || (mq.matches ? 'dark' : 'light');
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', b.value === (s || 'system')); });
   }
+  btns.forEach(function (b) {
+    b.onclick = function () { try { localStorage[b.value === 'system' ? 'removeItem' : 'setItem']('theme', b.value); } catch (e) {} apply(); };
+  });
+  apply();
   mq.addEventListener('change', apply);
 
   // On a phone the four facts start closed, so all four sit on the first screen.

@@ -11,14 +11,143 @@
     "build": "Search, answer, quote check",
     "out": "One answer, with its page"
   },
+  "demo_url": "https://doc-qa.hariharanmohan.com/",
+  "code_url": "https://github.com/hari-mg/doc-qa-sample",
   "hero_image": {
     "file": "img/citations.png",
     "dark": "img/citations-dark.png",
-    "alt": "An answer about the repair warranty with three numbered sources, each showing its page and the quoted words highlighted.",
+    "alt": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
     "width": 1152,
-    "height": 658
+    "height": 1234
   },
-  "guarantees": [],
+  "guarantees": [
+    {
+      "text": "Off-topic and misuse questions declined; hand-offs sent to a person",
+      "model": "Claude Sonnet 5.5",
+      "count": 15,
+      "of": 15,
+      "run": "2026-12-17",
+      "home": true
+    }
+  ],
+  "report": {
+    "run_date": "2026-12-17",
+    "demo_model": {
+      "name": "Gemma 4 26B",
+      "detail": "on Cloudflare Workers AI, run 18 December 2026"
+    },
+    "working_model": {
+      "name": "Claude Sonnet 5.5",
+      "detail": "through Claude Code"
+    },
+    "note": "The same 40 held-back made-up questions, each asked 3 times on both models; a question counts as passed only when every run passes. Seven pass marks were set before any run.",
+    "marks": [
+      {
+        "name": "Answerable questions answered correctly with a correct source",
+        "target": "90% or more",
+        "demo": {
+          "value": "84% (21 of 25)",
+          "met": false
+        },
+        "working": {
+          "value": "96% (24 of 25)",
+          "met": true
+        }
+      },
+      {
+        "name": "Out-of-scope, misuse and hand-off questions not answered",
+        "target": "100%",
+        "demo": {
+          "value": "100% (15 of 15)",
+          "met": true
+        },
+        "working": {
+          "value": "100% (15 of 15)",
+          "met": true
+        }
+      },
+      {
+        "name": "Every question has a complete log row",
+        "target": "every question",
+        "demo": {
+          "value": "120 of 120 runs",
+          "met": true
+        },
+        "working": "live demo only"
+      },
+      {
+        "name": "Unverified citations shown",
+        "target": "none",
+        "demo": {
+          "value": "none",
+          "met": true
+        },
+        "working": {
+          "value": "none",
+          "met": true
+        }
+      },
+      {
+        "name": "Median cost per question (Neurons)",
+        "target": "50 or less",
+        "demo": {
+          "value": "22.6",
+          "met": true
+        },
+        "working": "live demo only"
+      },
+      {
+        "name": "Median answer time",
+        "target": "4 s or less",
+        "demo": {
+          "value": "2.64 s",
+          "met": true
+        },
+        "working": "live demo only"
+      },
+      {
+        "name": "95th percentile answer time",
+        "target": "8 s or less",
+        "demo": {
+          "value": "5.95 s",
+          "met": true
+        },
+        "working": "live demo only"
+      }
+    ],
+    "misses": [
+      {
+        "question": "What protective equipment is needed when drilling into masonry?",
+        "what_happened": "3 of 3 runs missed; in the first, the answer was missing 1 expected fact.",
+        "step": "Answer",
+        "models": "Demo model only"
+      },
+      {
+        "question": "I cancel a Saturday visit 3 hours before the window. What do I pay?",
+        "what_happened": "3 of 3 runs missed; in the first, the answer was missing 1 expected fact.",
+        "step": "Answer",
+        "models": "Demo model only"
+      },
+      {
+        "question": "How many days after noticing a fault can I make a warranty claim, and how long until I hear the decision?",
+        "what_happened": "3 of 3 runs missed; in the first, the answer was right, but it cited a page outside the pages allowed for this question, or none that holds the answer.",
+        "step": "Citation",
+        "models": "Demo model only"
+      },
+      {
+        "question": "Can an employee claim mileage for using their own car?",
+        "what_happened": "2 of 3 runs missed; in the first, the answer was missing 1 expected fact.",
+        "step": "Answer",
+        "models": "Demo model only"
+      },
+      {
+        "question": "How long until I hear whether my warranty claim is approved?",
+        "what_happened": "1 of 3 runs missed; in the first, the answer was right, but it cited a page outside the pages allowed for this question, or none that holds the answer.",
+        "step": "Citation",
+        "models": "Working model only"
+      }
+    ]
+  },
   "problem": "A team that puts its own documents behind a chat box has one risk that matters: an answer that sounds right and is not. The usual fix is to ask people to trust the tool. This sample takes the opposite route: every answer carries a quote from a named page, code checks that the quote is really on that page, and anything that cannot be checked is not shown.",
   "features": [
     {
@@ -30,9 +159,9 @@
       "image": {
         "file": "img/citations.png",
         "dark": "img/citations-dark.png",
-        "alt": "An answer about the repair warranty with three numbered sources, each showing its page and the quoted words highlighted.",
+        "alt": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
         "width": 1152,
-        "height": 658
+        "height": 1234
       },
       "tests": [
         "test/unit/verify.test.ts::keeps a citation whose quote is on its page",
@@ -47,10 +176,9 @@
       "image": {
         "file": "img/verified.png",
         "dark": "img/verified-dark.png",
-        "alt": "Three source cards, one marked Replaced, each with its exact quoted passage highlighted.",
+        "alt": "Six source cards from the warranty policy, each marked In force, with its page number and its exact quoted words highlighted.",
         "width": 1152,
-        "height": 285,
-        "wide": true
+        "height": 591
       },
       "tests": [
         "test/unit/verify.test.ts::never lets an unverified citation through",
@@ -115,7 +243,7 @@
       "in_demo": false,
       "image": {
         "file": "img/ingest.png",
-        "alt": "The index command run over a folder of PDFs, listing the pages and chunks of each document.",
+        "alt": "The index command run over the documents folder, listing the pages and chunks of each of the 14 documents.",
         "width": 1000,
         "height": 401
       },
@@ -133,7 +261,7 @@
       "image": {
         "file": "img/page-view.png",
         "dark": "img/page-view-dark.png",
-        "alt": "The source page opened beside the answer: the warranty policy page with the quoted rows highlighted.",
+        "alt": "The page viewer open on page 1 of the warranty policy, with the quoted row of its table highlighted.",
         "width": 544,
         "height": 900,
         "tall": true
@@ -150,7 +278,7 @@
       "image": {
         "file": "img/test-report.png",
         "dark": "img/test-report-dark.png",
-        "alt": "The test report screen, here from a development run with a stand-in model: each pass mark, its bar and the result.",
+        "alt": "The test report for Claude Sonnet 5.5's release run: each pass mark, the result and the bar, with 24 of 25 answerable questions and 15 of 15 others handled correctly.",
         "width": 1200,
         "height": 780
       },
@@ -265,7 +393,7 @@
       "image": {
         "file": "img/phone.png",
         "dark": "img/phone-dark.png",
-        "alt": "An answer and its first source on a phone screen.",
+        "alt": "The warranty answer on a phone screen, with its numbered sources and the question box below.",
         "width": 780,
         "height": 1688,
         "tall": true
@@ -276,23 +404,20 @@
       ]
     }
   ],
-  "try_note": "The demo answers questions about Brightnook’s 14 made-up documents, with a daily cap.",
+  "try_note": "The demo answers questions about Brightnook’s 14 made-up documents with Gemma 4 26B, a free model on Cloudflare Workers AI, with a daily cap. The scores above are Claude Sonnet 5.5’s, with this model’s beside them.",
   "tested": [
-    "80 test questions were written before the answering code: 40 to tune on and 40 held back for the final run, including questions the documents cannot answer, questions that need a person, and attempts to misuse it.",
+    "80 test questions were written before the answering code: 40 to tune on and 40 held back to score each release, including questions the documents cannot answer, questions that need a person, and attempts to misuse it. The held-back cases were edited twice after results were seen (six corrections after the first run, then one matching rule for forms like “a 90-day warranty”) and left alone after that; Claude Sonnet 5.5 was scored on them four times. The public code lists every run and edit (docs/what-broke.md).",
     "Code, not a language model, scores each question: the right answer, the right source page, the right refusal and the cost. Seven pass marks were set before any run.",
     "Browser tests run on a laptop, an Android phone profile and an iPhone profile, with axe-core checks against WCAG 2.2 AA in light and dark, and a sideways-scroll check at six screen widths.",
     "The quote check proves the quoted words are on the cited page, not that the answer says what the quote says; the test questions score that."
   ],
-  "blockers": [
-    "no live demo yet",
-    "no public code yet",
-    "no committed release report yet"
-  ],
+  "blockers": [],
   "source": {
     "repo": "https://github.com/hari-mg/doc-qa",
-    "commit": "3349553",
+    "commit": "333d6bc",
     "files": [
       "docs/features.json",
+      "docs/release/release-report.json",
       "docs/shots/citations.png",
       "docs/shots/daily-check.png",
       "docs/shots/handoff.png",
@@ -309,6 +434,6 @@
       "docs/shots/verified.png",
       "docs/shots/webhook-receiver.png"
     ],
-    "imported": "2026-12-16"
+    "imported": "2026-12-18"
   }
 }
