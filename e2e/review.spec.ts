@@ -67,8 +67,9 @@ test('two-digit miss numbers do not hang left of the section edge', async ({ pag
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(BASE + '/samples/lead-to-crm/');
+    await page.locator('.mx summary').click();
     const room = await page.evaluate(() => {
-      const ol = document.querySelector('.misses2 ol')!, h = document.querySelector('.misses2 h3')!;
+      const ol = document.querySelector('.misses2 ol')!, h = document.querySelector('.report > h2')!;
       const li = ol.querySelectorAll('li')[9] as HTMLElement;
       const probe = document.createElement('span'); probe.textContent = '10. '; probe.style.font = getComputedStyle(li).font;
       document.body.append(probe); const w = probe.getBoundingClientRect().width; probe.remove();

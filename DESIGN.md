@@ -49,10 +49,13 @@ typography:
     weights: "400 to 800 (one variable file, self-hosted woff2, latin subset)"
     licence: "SIL Open Font License (github.com/google/fonts, ofl/onest, read 2026-12-16)"
   roles:
-    name-home: { size: "clamp(3.5rem, 6.6vw, 6.25rem)", phone: "3.375rem", weight: 700, lineHeight: 0.95, letterSpacing: "-0.045em" }
+    name-home: { size: "clamp(2.5rem, 3.75vw, 3.375rem)", laptop: "3.375rem at 1440", phone: "2.5rem", weight: 700, lineHeight: 1, letterSpacing: "-0.035em", note: "was clamp(3.5rem, 6.6vw, 6.25rem) until step 2 (2026-12-18): the work leads the first screen, not the name" }
     title-sample: { size: "clamp(2.75rem, 4.8vw, 4.25rem)", weight: 700, lineHeight: 1.02, letterSpacing: "-0.02em" }
     section: { size: "clamp(2.5rem, 4.2vw, 3.375rem)", phone: "2.5rem", weight: 700, lineHeight: 1, letterSpacing: "-0.035em" }
     panel-title: { size: "2.125rem", phone: "1.5rem", weight: 700, lineHeight: 1.1, letterSpacing: "-0.025em" }
+    section-sample: { size: "2.125rem", phone: "1.75rem", weight: 700, lineHeight: 1, letterSpacing: "-0.025em", note: "section headings on a sample page, so the sample title stays the one big line (step 2)" }
+    tiles-heading: { size: "1.375rem", weight: 700, lineHeight: 1.25, note: "the samples heading above the home tiles (step 2)" }
+    tile-title: { size: "1.375rem", weight: 650, lineHeight: 1.25 }
     role-line: { size: "1.375rem", phone: "1.1875rem", weight: 500, lineHeight: 1.35 }
     lead: { size: "1.25rem", phone: "1.0625rem", weight: 400, lineHeight: 1.55 }
     sub: { size: "1.3125rem", phone: "1.1875rem", weight: 400 }
@@ -74,7 +77,7 @@ spacing:
   steps: [4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 96, 120]
   container: 1224px
   gutter: { laptop: 24px, phone: 20px }
-  section-gap: { laptop: 120px, phone: 64px }
+  section-gap: { laptop: 120px, phone: 64px, sample-laptop: 96px, sample-phone: 56px, note: "120 between the big parts of the home page; 96 between sections of a sample page (step 2)" }
 breakpoints:
   phone: "up to 560px"
   report-cards: "up to 760px"
@@ -88,6 +91,7 @@ components:
   text-link: { weight: 600, underlineOffset: 5px, underlineThickness: 1.5px, minHeight: 44px }
   focus-ring: { outline: "3px solid {colors.focus}", offset: 3px }
   fact-list: { topRule: "2px {colors.ink}", rowRule: "1px {colors.rule}", openBackground: "{colors.sky}", openText: "{colors.on-sky}", indicator: "chevron, 2px stroke, turns when open" }
+  tile: { frame: "{colors.sky}, square, 16px padding, picture whole; 4:3 frame with the picture's own height on a phone", columns: "side by side, one row per part (subgrid) so titles, lines and links align", picture: "links to the case study, out of the Tab order (the title is the link)" }
   viewer-tab: { thumbnail: "160px wide, 4:3, {colors.sky} frame", selectedBackground: "{colors.sky}", selectedBar: "4px {colors.ink} on the left edge (new, see Changes from the mockup)" }
   frame: { background: "{colors.sky}", padding: "12px; 20px in the viewer on a laptop; 8px around the small pictures in feature lists", ratio: "16:10 in the viewer, 4:3 elsewhere" }
   flow-boxes: { box: "1.5px {colors.line} border on {colors.ground}", build: "filled {colors.ink}, text {colors.ground}", connector: "1.5px {colors.line} with a drawn arrow head" }
@@ -133,10 +137,11 @@ Sizes are set in rem so a visitor's larger browser text scales the whole page (b
 
 ## Layout
 
-- Container 1224 px, gutters 24 px (20 px on a phone), sections 120 px apart on a laptop and 64 px on a phone, measured from a section's last line to the next heading (no trailing margin adds to it).
-- **Home first screen:** two columns (5 to 6): name, role line, one line and the two actions on the left; the four facts as an opening list on the right. Stacks below 1100 px. On a phone (560 px and below; the mockup's script used 600 px, aligned here) the facts start closed: at a phone's full screen height (844 px) all four sit on the first screen; with the browser's bars showing, at least the first one does.
-- **The viewer:** a list of every live sample (thumbnail, number, title, guarantee) beside the chosen sample at large size (5 to 7). Below 900 px, and without script, every sample shows one under another with its own picture. With one sample, no list: the panel alone.
-- **Sample page:** title, lede, actions and guarantee on the left, the picture with its In, Build, Out boxes on the right; then the report, the problem, what it does, what the demo leaves out, how it was tested, try it.
+- Container 1224 px, gutters 24 px (20 px on a phone), home sections 120 px apart on a laptop and 64 px on a phone (sample-page sections 96 and 56, step 2), measured from a section's last line to the next heading (no trailing margin adds to it).
+- **Home first screen, one to three samples (step 2, 2026-12-18):** two columns (5 to 7): name, role line, one line, the one filled button and three closed facts on the left; on the right the samples heading, one tile per sample side by side (two or three across; a single sample's tile puts its words beside its picture), and the note. The intro line is 18 px here. Stacks below 1100 px in reading order: intro, tiles, facts, with 4:3 tile frames on a tablet. The hero no longer fills the screen. The misses fold on screen and print in full.
+- **Home first screen, four samples or more:** two columns (5 to 6): name, role line, one line and the two actions on the left; the four facts as an opening list on the right; the viewer section below. Stacks below 1100 px. On a phone (560 px and below; the mockup's script used 600 px, aligned here) the facts start closed.
+- **The viewer (four samples or more):** a list of every live sample (thumbnail, number, title, guarantee) beside the chosen sample at large size (5 to 7). Below 900 px, and without script, every sample shows one under another with its own picture. Below four samples the home shows tiles instead (change 14).
+- **Sample page:** title, lede, actions and guarantee on the left, the picture with its In, Build, Out boxes on the right; then the problem, what it does, the report with the misses folded into one closed row, what the demo leaves out, how it was tested, try it (order changed in step 2, 2026-12-18).
 - Square corners everywhere (radius 0). The only frames are the sky picture frames.
 
 ## Components
@@ -167,6 +172,7 @@ Front matter `components` holds the values. In words:
 | 11 | Before Onest arrives, text shows in Arial resized to Onest's measurements ("Onest fallback"), so nothing moves when Onest replaces it; pictures keep the space of their own shape before they load, so nothing below them moves either (a near-square picture capped by its frame's height sits centred in the frame) | Batch 3: on a slow network sample 1's page jumped as its first picture and the font arrived (layout shift 0.082 at 1440) |
 | 12 | In the shorter feature lists, the pictures, titles and texts of one row share row lines, so titles line up (pictures sit on the title line); a full-row picture spans the whole row. In the home viewer the panels share one cell, so choosing another sample does not move the page below. Hyphenated words in headings stay whole when they fit ("Lead-to-CRM"). Print uses the light colours, drops the header and footer, and prints the sample label as ink text under an ink rule | Batch 3 fresh design review: titles in one row started up to 106 px apart, the page below the viewer moved 12 px, "Lead-to- / CRM" broke on a phone, the label printed grey at about 2.2:1 and the dark theme printed pale text |
 | 13 | UI review, step 1 (2026-12-18; `research/2026-12-18-design-critique.md` F6, F7, F10, F11, F13): "Not met" in ink, weight 650 (Met stays soft, 500); in "Not in this demo" items the benefit line is ink and the limit line soft, led by a bold ink "Not in this demo:"; the sample label band uses `band` (navy in light, the sky tone in dark); the In, Build, Out boxes share one height with their text centred; the misses list is indented 2.25em so two-digit numbers stay inside the section edge | The eye reads the result and the benefit first; the label band no longer outshines a dark page |
+| 14 | UI review, step 2 (2026-12-18; Hari: "Yes, build step 2"; mockups `review-shots/step2-mock/`; critique F1 to F4, F8, F9): with one to three samples the home first screen shows the samples as tiles beside the intro (the viewer stays for four and up); name 54 px; "How I work" the one filled button; menu "Samples"; the facts lose "Builds"; sample pages put what it does before the results, fold the misses into one row with their count, section headings 34 px, sections 96 px apart | The first screen showed no work, and a sample page showed five screens of results before saying what the sample does; a two-tab viewer left a portrait picture half empty |
 
 ## Do's and Don'ts
 

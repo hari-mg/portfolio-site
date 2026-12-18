@@ -39,6 +39,18 @@ eleventyComputed:
 <figure class="shot"><div class="frame">{{ pic(s.slug, s.hero_image, lazy=true, high=true, sizes='(max-width: 68.75em) calc(100vw - 48px), 520px', full=true, cap=544) }}</div><figcaption>{{ flow(s.flow) }}</figcaption></figure>
 </section>
 
+<section class="block narrow"><h2>The problem</h2><p>{{ s.problem }}</p></section>
+
+<section class="block"><h2>What it does</h2>
+{%- if featured.length %}
+<div class="feats">
+{%- for f in featured %}<figure class="feat" data-feature="{{ f.id }}">{{ media(f, '360px' if f.image.tall else '(max-width: 56.25em) calc(100vw - 48px), 720px', 608 if f.image.tall else 544) }}<figcaption><h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></figcaption></figure>{% endfor %}
+</div>{% endif %}
+{%- if more.length %}
+<ul class="more" role="list">
+{%- for f in more %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></li>{% endfor %}
+</ul>{% endif %}
+</section>
 <section class="block report"><h2>Test results, two models</h2>
 {%- if not s.report %}
 <p class="note">No release run yet: the results appear here once the working model's run is committed.</p>
@@ -57,25 +69,16 @@ eleventyComputed:
 {%- if s.report.demo_note %}
 <p class="note dn">About the demo model's run: {{ s.report.demo_note }}</p>{% endif %}
 {%- if s.report.misses.length %}
-<div class="misses2"><h3>The misses, explained</h3><ol>
+{%- set n = s.report.misses.length %}
+<details class="mx"><summary><span><b>{% if n == 1 %}The one miss, explained:{% else %}The {{ n }} misses, explained:{% endif %}</b> each case a model got wrong, what happened and at which step.</span></summary>
+<div class="misses2"><ol>
 {%- for x in s.report.misses %}<li><p class="mq">{{ x.question }}</p><p>{{ x.what_happened }}</p><p class="who">{{ x.models }}. Step: {{ x.step }}</p></li>{% endfor %}
 </ol></div>
+</details>
 {%- endif %}
 {%- endif %}
 </section>
 
-<section class="block narrow"><h2>The problem</h2><p>{{ s.problem }}</p></section>
-
-<section class="block"><h2>What it does</h2>
-{%- if featured.length %}
-<div class="feats">
-{%- for f in featured %}<figure class="feat" data-feature="{{ f.id }}">{{ media(f, '360px' if f.image.tall else '(max-width: 56.25em) calc(100vw - 48px), 720px', 608 if f.image.tall else 544) }}<figcaption><h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></figcaption></figure>{% endfor %}
-</div>{% endif %}
-{%- if more.length %}
-<ul class="more" role="list">
-{%- for f in more %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></li>{% endfor %}
-</ul>{% endif %}
-</section>
 {%- if off.length %}
 
 <section class="block"><h2>Built and tested, kept out of the public demo</h2><ul class="more" role="list">

@@ -156,18 +156,18 @@ test('pictures keep their own shape on the sample page at every width', async ({
   }
 });
 
-test('launch day, one sample: the picture sits beside its words, no list, captured', async ({ page }) => {
+test('launch day, one sample: one tile beside the intro, no list, captured (DESIGN.md change 14)', async ({ page }) => {
   for (const theme of THEMES) for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await setTheme(page, theme);
     await page.goto('http://127.0.0.1:8094/');
     await expect(page.getByRole('heading', { level: 2, name: 'One sample' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'See the sample', exact: true })).toBeVisible();
+    await expect(page.locator('.tile')).toHaveCount(1);
     await expect(page.locator('.vlist')).toHaveCount(0);
-    if (width >= 1024) {
-      const pic = await page.locator('.vp .frame').boundingBox();
-      const words = await page.locator('.vp .vfoot').boundingBox();
-      expect(words!.x, 'words beside the picture').toBeGreaterThan(pic!.x + pic!.width);
+    if (width >= 1440) {
+      const pic = await page.locator('.tile .frame').boundingBox();
+      const intro = await page.locator('.who').boundingBox();
+      expect(pic!.x, 'tile beside the intro').toBeGreaterThan(intro!.x + intro!.width);
     }
     await noSidewaysScroll(page);
     await page.locator('#work').screenshot({ path: `${SHOTS}/one-sample-${width}-${theme}.png` });
@@ -263,7 +263,7 @@ test('sample page: label, two-model report with words, misses, every feature, de
   await expect(page.locator('.rep tbody')).toContainText('Met');
   await expect(page.locator('.rep')).toContainText('The same test cases on both models');
   await expect(page.locator('.report')).toContainText('Results from the release run of');
-  await expect(page.getByRole('heading', { name: 'The misses, explained' })).toBeVisible();
+  await expect(page.locator('.report .mx summary')).toContainText('misses, explained');
   await expect(page.locator('[data-feature]')).toHaveCount(5);
   await expect(page.locator('.off')).toContainText('Not in this demo:');
   await expect(page.getByRole('link', { name: 'Try the demo' }).first()).toHaveAttribute('href', /^https:\/\/fixture-one\.hariharanmohan\.com/);

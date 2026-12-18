@@ -57,15 +57,15 @@ test('a page title is larger than the section headings below it at every width (
   expect(wrong).toEqual([]);
 });
 
-test('sections on a sample page are evenly spaced: 120 px on a laptop, 64 px on a phone (DESIGN.md layout)', async ({ page }) => {
+test('sections on a sample page are evenly spaced: 96 px on a laptop, 56 px on a phone (DESIGN.md layout, step 2)', async ({ page }) => {
   const off: string[] = [];
-  for (const [width, gap] of [[1440, 120], [390, 64]]) {
+  for (const [width, gap] of [[1440, 96], [390, 56]]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of SAMPLES) {
       await page.goto(BASE + path);
       const gaps = await page.evaluate(() => {
         const secs = [...document.querySelectorAll<HTMLElement>('main > section')];
-        const bottom = (s: HTMLElement) => Math.max(...[...s.querySelectorAll<HTMLElement>('*')].filter((e) => e.offsetParent).map((e) => {
+        const bottom = (s: HTMLElement) => Math.max(...[...s.querySelectorAll<HTMLElement>('*')].filter((e) => e.offsetParent && e.checkVisibility()).map((e) => { // the folded misses take no room
           const r = e.getBoundingClientRect(); return r.bottom;
         }));
         return secs.slice(1).map((s, i) => Math.round(s.querySelector('h2')!.getBoundingClientRect().top - bottom(secs[i])));
@@ -76,9 +76,11 @@ test('sections on a sample page are evenly spaced: 120 px on a laptop, 64 px on 
   expect([...new Set(off)]).toEqual([]);
 });
 
+// The viewer is used from four samples up (DESIGN.md change 14): its tests run on the eight-sample fixture site.
 test('home viewer: choosing another sample does not move the page below it (DESIGN.md change 9)', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(BASE + '/');
+  await page.goto('http://127.0.0.1:8091/');
+  await expect(page.locator('.vlist [role=tab]')).toHaveCount(8);
   const where = async () => page.evaluate(() => Math.round(document.querySelector('#how')!.getBoundingClientRect().top + scrollY));
   const first = await where();
   for (const tab of await page.locator('.vlist [role=tab]').all()) {
@@ -90,7 +92,7 @@ test('home viewer: choosing another sample does not move the page below it (DESI
 test('home viewer at exactly 900 px: panels are tab panels only while the tabs show', async ({ page }) => {
   for (const width of [899, 900, 901]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(BASE + '/');
+    await page.goto('http://127.0.0.1:8091/');
     const [tabs, panels] = await page.evaluate(() => [!!document.querySelector<HTMLElement>('.vlist')?.offsetParent, document.querySelectorAll('[role=tabpanel]').length]);
     expect(panels > 0, `at ${width}: tabs ${tabs ? 'shown' : 'hidden'}, ${panels} tab panels`).toBe(tabs);
   }

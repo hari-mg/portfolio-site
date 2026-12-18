@@ -50,12 +50,12 @@ for (const width of WIDTHS) for (const theme of THEMES) {
   });
 }
 
-test('home viewer: each real screenshot is shown whole, never cropped to the frame', async ({ page }) => {
+test('home tiles: each real screenshot is shown whole, never cropped to the frame', async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(BASE + '/');
     await loadAllImages(page);
-    const cropped = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vp .frame img')]
+    const cropped = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.tile .frame img, .vp .frame img')]
       .filter((i) => i.offsetParent && i.naturalWidth)
       .filter((i) => getComputedStyle(i).objectFit !== 'contain'
         && Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) / (i.naturalWidth / i.naturalHeight) > 0.02)
@@ -122,13 +122,15 @@ test('pictures are responsive (SPEC section 6): AVIF and WebP at several widths 
       return out;
     }), name)));
   }
-  // The viewer's 160 px thumbnails at 1440 must not fetch a full-size file.
+  // The viewer's 160 px thumbnails (sizes="160px") are checked against real files only when four real samples are
+  // listed: below four the home shows tiles (DESIGN.md change 14), and the fixture site's pictures are SVG.
+  // The home tiles at 1440 (about 280 px wide) fetch a small file, not the full-size one.
   await page.goto(BASE + '/');
   await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
   await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete));
-  const thumbs = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.th img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
-  expect(thumbs.length).toBeGreaterThan(0);
-  for (const t of thumbs) expect(t.w, t.src).toBeLessThanOrEqual(640);
+  const tiles = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.tile img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
+  expect(tiles.length).toBe(2);
+  for (const t of tiles) expect(t.w, t.src).toBeLessThanOrEqual(640);
   expect(problems).toEqual([]);
 });
 

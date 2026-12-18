@@ -23,7 +23,7 @@ async function enforce(page: Page, file: string) {
   });
 }
 
-test('the built policy blocks nothing the pages use: both themes, viewer tabs, facts, theme switch, full-size pictures', async ({ page }) => {
+test('the built policy blocks nothing the pages use: both themes, sample tiles, facts, the folded misses, theme switch, full-size pictures', async ({ page }) => {
   const file = readFileSync('dist-preview/_headers', 'utf8');
   expect(headersFor(file, '/')['content-security-policy']).toContain("default-src 'none'");
   await enforce(page, file);
@@ -35,9 +35,9 @@ test('the built policy blocks nothing the pages use: both themes, viewer tabs, f
       await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: theme === 'light' ? 'Light' : 'Dark' }).click();
       if (path === '/') {
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.locator('#tab-lead-to-crm').click();
         await page.locator('.fx summary').nth(1).click();
       }
+      if (path.startsWith('/samples/')) await page.locator('.mx summary').click();
       // Every picture drew and the font loaded: a blocked file would leave a picture empty or the stand-in font.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForLoadState('networkidle');

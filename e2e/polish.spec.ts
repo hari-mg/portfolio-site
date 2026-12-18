@@ -42,7 +42,9 @@ test('print: no header, footer, viewer list or buttons; every sample prints; cap
     for (const sel of ['.skip', '.top', 'body > footer', '.theme', '.vlist', '.acts .btn']) {
       for (const el of await page.locator(sel).all()) await expect(el, `${name}: ${sel}`).toBeHidden();
     }
-    if (name === 'home') for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible();
+    if (name === 'home') { await expect(page.locator('.tile')).toHaveCount(2); for (const a of await page.locator('.tile').all()) await expect(a).toBeVisible(); }
+    // The misses fold on screen but print in full (step 2 build review).
+    if (name !== 'home') for (const li of await page.locator('.misses2 li').all()) await expect(li, `${name}: a miss left off the paper`).toBeVisible();
     // Every sample page says it is a sample, on paper too, in dark ink (the browser drops background colours).
     if (name !== 'home') await expect(page.locator('.label').last()).toHaveCSS('color', 'rgb(12, 27, 42)');
     // The dark theme prints in the light colours: body text in ink.
@@ -55,9 +57,10 @@ test('print: no header, footer, viewer list or buttons; every sample prints; cap
   }
 });
 
+// The viewer is used from four samples up (DESIGN.md change 14), so this runs on the eight-sample fixture site.
 test('back keeps your place: open sample 2 in the viewer, read its case study, come back to sample 2 (SPEC section 9, C)', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(BASE + '/');
+  await page.goto('http://127.0.0.1:8091/');
   const second = page.locator('.vlist [role=tab]').nth(1);
   await second.click();
   await expect(second).toHaveAttribute('aria-selected', 'true');
@@ -118,8 +121,8 @@ test.describe('with script off', () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(BASE + '/');
-      await expect(page.locator('.stage .vp')).toHaveCount(2);
-      for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible();
+      await expect(page.locator('.tile')).toHaveCount(2);
+      for (const a of await page.locator('.tile').all()) await expect(a).toBeVisible();
       for (const [name, path] of PAGES.slice(1, 3)) {
         await page.goto(BASE + path);
         const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-feature], .report, h2')].filter((e) => !(e as HTMLElement).offsetParent).length);
@@ -258,20 +261,23 @@ test('batch 3 recheck N3: the dark theme prints its pictures in their light copi
   }
 });
 
+// The viewer is used from four samples up (DESIGN.md change 14), so this runs on the eight-sample fixture site.
 test('batch 3 recheck N5: on a wide screen, home fetches no picture of a sample the viewer hides', async ({ page }) => {
+  const EIGHT = 'http://127.0.0.1:8091';
   const got: string[] = [];
-  page.on('request', (r) => { if (/\/samples\/lead-to-crm\/img\//.test(r.url())) got.push(r.url()); });
+  page.on('request', (r) => { if (/\/samples\/fixture-two\/img\//.test(r.url())) got.push(r.url()); });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.goto(EIGHT + '/', { waitUntil: 'networkidle' });
   // The tab's own small thumbnail of sample 2 shows, so it loads; the panel's large picture does not.
-  const thumb = await page.locator('#tab-lead-to-crm img:visible').first().evaluate((i) => (i as HTMLImageElement).currentSrc);
-  expect(got.filter((u) => u !== thumb), 'pictures of the hidden sample 2').toEqual([]);
+  const thumbs = await page.locator('#tab-fixture-two img:visible').evaluateAll((l) => l.map((i) => (i as HTMLImageElement).currentSrc));
+  expect(thumbs.length).toBeGreaterThan(0);
+  expect(got.filter((u) => !thumbs.includes(u)), 'pictures of the hidden sample 2').toEqual([]);
   // Choosing its tab shows its picture.
-  await page.locator('#tab-lead-to-crm').click();
-  await expect.poll(() => page.locator('#sample-lead-to-crm .frame img:visible').first().evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await page.locator('#tab-fixture-two').click();
+  await expect.poll(() => page.locator('#sample-fixture-two .frame img:visible').first().evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   // On a phone every sample shows, so its picture loads once scrolled to.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(BASE + '/');
-  await page.locator('#sample-lead-to-crm .frame img').first().scrollIntoViewIfNeeded();
-  await expect.poll(() => page.locator('#sample-lead-to-crm .frame img:visible').first().evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await page.goto(EIGHT + '/');
+  await page.locator('#sample-fixture-two .frame img').first().scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator('#sample-fixture-two .frame img:visible').first().evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });

@@ -3,7 +3,7 @@ layout: base.njk
 permalink: /
 footHire: true
 nav:
-  - { href: "#work", text: "Work", work: true }
+  - { href: "#work", text: "Samples", work: true }
   - { href: "#how", text: "How I work" }
   - { href: "#about", text: "About" }
 eleventyComputed:
@@ -12,36 +12,56 @@ eleventyComputed:
 ---
 {%- from "macros.njk" import pic, flow with context -%}
 {%- set S = samples -%}
-<section class="hero view">
+{#- One to three samples: the samples are the first screen's right column, as tiles (DESIGN.md change 14). Four or
+    more: the four facts there, and the viewer below. #}
+{%- set tiles = S.count and S.count < 4 -%}
+<section class="hero view{% if tiles %} tiled{% endif %}">
 <div class="who">
 <h1>{{ site.name }}</h1>
 <p class="role">{{ site.role }}</p>
 <p class="does">{{ site.does }}</p>
-<p class="acts">{% if S.count %}<a class="btn" href="#work">See the sample{{ S.plural }}</a>{% endif %}<a class="link" href="#how">How I work</a></p>
+<p class="acts">{% if tiles %}<a class="btn" href="#how">How I work</a>{% else %}{% if S.count %}<a class="btn" href="#work">See the sample{{ S.plural }}</a>{% endif %}<a class="link" href="#how">How I work</a>{% endif %}</p>
 </div>
-<div class="fx" role="group" aria-label="Four facts; open one for the detail">
-{%- if S.count %}
-<details name="facts" open><summary><b>Builds</b><span>{{ S.countWord }} AI sample{{ S.plural }}, designed, built and tested</span></summary><p>{% if samples.preview %}The {{ S.countLower }} sample{{ S.plural }} below. Preview: once live, each has a live demo, its code and a full test report.{% elif S.count == 1 %}The sample below, with a live demo, its code and a full test report.{% else %}The {{ S.countLower }} samples below, each with a live demo, its code and a full test report.{% endif %} Also a loan-risk rules engine, built with Claude Code.</p></details>
+{%- if tiles %}
+<section id="work" class="tiles n{{ S.count }}" aria-labelledby="work-h">
+<h2 id="work-h">{{ S.countWord }} sample{{ S.plural }}</h2>
+{%- for s in S.listed %}
+<article class="tile" id="sample-{{ s.slug }}">
+<a class="fl" href="/samples/{{ s.slug }}/" tabindex="-1" aria-hidden="true"><span class="frame">{{ pic(s.slug, s.hero_image, lazy=not loop.first, high=true, alt=false, sizes='(max-width: 35em) calc(100vw - 40px), (max-width: 68.75em) calc(50vw - 36px), 312px') }}</span></a>
+<p class="no">Sample {{ s.number }}</p>
+<h3><a href="/samples/{{ s.slug }}/"><span>{{ s.title | nw | safe }}</span></a></h3>
+<p class="ln">{{ s.line }}</p>
+{%- if s.home %}
+<p class="gu">{{ s.home.text }}</p>{% else %}
+<p class="gu nogu"></p>{% endif %}
+<p class="lk">{% if s.demo_url %}<a class="link" href="{{ s.demo_url }}">Try the demo</a>{% endif %}<a class="link" href="/samples/{{ s.slug }}/">Case study</a></p>
+</article>
+{%- endfor %}
+<p class="note tnote">{{ site.sampleNote }}</p>
+</section>
+{%- endif %}
+<div class="fx" role="group" aria-label="{{ 'Three' if tiles else 'Four' }} facts; open one for the detail">
+{%- if S.count and not tiles %}
+<details name="facts" open><summary><b>Builds</b><span>{{ S.countWord }} AI sample{{ S.plural }}, designed, built and tested</span></summary><p>{% if samples.preview %}The {{ S.countLower }} sample{{ S.plural }} below. Preview: once live, each has a live demo, its code and a full test report.{% else %}The {{ S.countLower }} samples below, each with a live demo, its code and a full test report.{% endif %} Also a loan-risk rules engine, built with Claude Code.</p></details>
 {%- endif %}
 {%- for f in site.facts %}
 <details name="facts"{% if not S.count and loop.first %} open{% endif %}><summary><b>{{ f.key }}</b><span>{{ f.line }}</span></summary><p>{{ f.proof }}</p></details>
 {%- endfor %}
 </div>
 </section>
-{%- if S.count %}
+{%- if S.count and not tiles %}
 <section id="work" class="block">
 <div class="wh"><h2>{{ S.countWord }} sample{{ S.plural }}</h2><p class="note">{{ site.sampleNote }}</p></div>
-<div class="viewer{% if S.count == 1 %} one{% endif %}">
-{%- if S.count > 1 %}
+{#- The viewer is used from four samples up (DESIGN.md change 14). #}
+<div class="viewer">
 <div class="vlist" role="tablist" aria-label="{{ S.countWord }} samples" aria-orientation="vertical">
 {%- for s in S.listed %}
 <button type="button" role="tab" id="tab-{{ s.slug }}" aria-controls="sample-{{ s.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}"><span class="th" aria-hidden="true">{{ pic(s.slug, s.hero_image, alt=false, sizes='160px') }}</span><span class="tt"><span class="no">Sample {{ s.number }}</span><span class="nm">{{ s.title }}</span>{% if s.home %}<span class="tg">{{ s.home.text }}</span>{% endif %}</span></button>
 {%- endfor %}
 </div>
-{%- endif %}
 <div class="stage">
 {%- for s in S.listed %}
-<section class="vp{% if loop.first %} on{% endif %}" id="sample-{{ s.slug }}"{% if S.count > 1 %} data-tab="tab-{{ s.slug }}"{% endif %}>
+<section class="vp{% if loop.first %} on{% endif %}" id="sample-{{ s.slug }}" data-tab="tab-{{ s.slug }}">
 <div class="vh2"><p class="no">Sample {{ s.number }}</p><h3><a href="/samples/{{ s.slug }}/"><span>{{ s.title | nw | safe }}</span></a></h3></div>
 <div class="frame">{{ pic(s.slug, s.hero_image, lazy=true, sizes='(max-width: 56.25em) calc(100vw - 48px), 640px') }}</div>
 {{ flow(s.flow) }}
