@@ -17,8 +17,14 @@
     "file": "img/citations.png",
     "dark": "img/citations-dark.png",
     "alt": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
-    "width": 1152,
-    "height": 1234
+    "width": 1238,
+    "height": 1301,
+    "home": {
+      "file": "img/citations-home.png",
+      "dark": "img/citations-dark-home.png",
+      "width": 1238,
+      "height": 774
+    }
   },
   "guarantees": [
     {
@@ -160,8 +166,14 @@
         "file": "img/citations.png",
         "dark": "img/citations-dark.png",
         "alt": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
-        "width": 1152,
-        "height": 1234
+        "width": 1238,
+        "height": 1301,
+        "crop": {
+          "file": "img/citations-feat.png",
+          "width": 1238,
+          "height": 958,
+          "dark": "img/citations-dark-feat.png"
+        }
       },
       "tests": [
         "test/unit/verify.test.ts::keeps a citation whose quote is on its page",
@@ -177,8 +189,8 @@
         "file": "img/verified.png",
         "dark": "img/verified-dark.png",
         "alt": "Six source cards from the warranty policy, each marked In force, with its page number and its exact quoted words highlighted.",
-        "width": 1152,
-        "height": 591
+        "width": 1232,
+        "height": 666
       },
       "tests": [
         "test/unit/verify.test.ts::never lets an unverified citation through",
@@ -194,8 +206,8 @@
         "file": "img/not-in-documents.png",
         "dark": "img/not-in-documents-dark.png",
         "alt": "A question about a seniors' discount: the documents don't cover this, with the offer to talk to a person.",
-        "width": 1152,
-        "height": 361
+        "width": 976,
+        "height": 405
       },
       "tests": [
         "test/worker/api.test.ts::answers 'not_in_documents' when nothing is verified",
@@ -211,8 +223,8 @@
         "file": "img/handoff.png",
         "dark": "img/handoff-dark.png",
         "alt": "A request to talk to a person: the assistant passes it to the support team, and the demo says nothing is sent.",
-        "width": 1152,
-        "height": 399
+        "width": 720,
+        "height": 428
       },
       "tests": [
         "test/worker/api.test.ts::hands off when the visitor asks for a person",
@@ -227,8 +239,8 @@
       "image": {
         "file": "img/webhook-receiver.png",
         "alt": "A test receiver showing a hand-off posted as JSON, with its reason and time.",
-        "width": 1000,
-        "height": 506
+        "width": 467,
+        "height": 494
       },
       "not_in_demo": "Not in this demo: sending your request to a real team. In a real deployment, it goes to your inbox or helpdesk.",
       "tests": [
@@ -244,8 +256,8 @@
       "image": {
         "file": "img/ingest.png",
         "alt": "The index command run over the documents folder, listing the pages and chunks of each of the 14 documents.",
-        "width": 1000,
-        "height": 401
+        "width": 745,
+        "height": 390
       },
       "not_in_demo": "Not in this demo: uploading your own PDF. In a real deployment, your documents are indexed with one command.",
       "tests": [
@@ -262,8 +274,8 @@
         "file": "img/page-view.png",
         "dark": "img/page-view-dark.png",
         "alt": "The page viewer open on page 1 of the warranty policy, with the quoted row of its table highlighted.",
-        "width": 544,
-        "height": 900,
+        "width": 608,
+        "height": 964,
         "tall": true
       },
       "tests": [
@@ -279,8 +291,8 @@
         "file": "img/test-report.png",
         "dark": "img/test-report-dark.png",
         "alt": "The test report for Claude Sonnet 5.5's release run: each pass mark, the result and the bar, with 24 of 25 answerable questions and 15 of 15 others handled correctly.",
-        "width": 1200,
-        "height": 780
+        "width": 1232,
+        "height": 803
       },
       "tests": [
         "test/unit/scoring.test.ts::passes every one of the 80 questions",
@@ -295,7 +307,7 @@
       "image": {
         "file": "img/harness-config.png",
         "alt": "Code: the settings that point the same test harness at another system's address and answer fields.",
-        "width": 1000,
+        "width": 995,
         "height": 401
       },
       "tests": [
@@ -310,8 +322,8 @@
       "image": {
         "file": "img/model-interface.png",
         "alt": "Code: the model interface every call goes through, so a different model is a change of settings.",
-        "width": 1000,
-        "height": 590
+        "width": 985,
+        "height": 591
       },
       "tests": [
         "test/unit/adapters.test.ts::builds the adapter named by CHAT_PROVIDER and CHAT_MODEL"
@@ -326,8 +338,8 @@
         "file": "img/limits.png",
         "dark": "img/limits-dark.png",
         "alt": "The ask screen once today's five live questions are used: when they reset, and the examples still working.",
-        "width": 1200,
-        "height": 700
+        "width": 1284,
+        "height": 575
       },
       "tests": [
         "test/unit/caps.test.ts::chatNeurons: SPEC section 9's arithmetic",
@@ -344,8 +356,8 @@
         "file": "img/standby.png",
         "dark": "img/standby-dark.png",
         "alt": "The demo running on its standby model, with a banner that says so.",
-        "width": 1200,
-        "height": 700
+        "width": 1284,
+        "height": 769
       },
       "tests": [
         "test/worker/api.test.ts::uses the standby model when the main model is gone"
@@ -359,8 +371,8 @@
       "image": {
         "file": "img/daily-check.png",
         "alt": "Code: the daily check's schedule, set to an odd minute.",
-        "width": 1000,
-        "height": 548
+        "width": 987,
+        "height": 550
       },
       "tests": [
         "test/unit/daily-check.test.ts::runs on a schedule at an odd minute",
@@ -376,8 +388,8 @@
         "file": "img/privacy.png",
         "dark": "img/privacy-dark.png",
         "alt": "The Staff inbox showing only this browser's own hand-offs, deleted after 30 days.",
-        "width": 1200,
-        "height": 760
+        "width": 1232,
+        "height": 802
       },
       "tests": [
         "test/worker/retention.test.ts::deletes rows older than 30 days",
@@ -394,8 +406,8 @@
         "file": "img/phone.png",
         "dark": "img/phone-dark.png",
         "alt": "The warranty answer on a phone screen, with its numbered sources and the question box below.",
-        "width": 780,
-        "height": 1688,
+        "width": 898,
+        "height": 1794,
         "tall": true
       },
       "tests": [
@@ -434,6 +446,6 @@
       "docs/shots/verified.png",
       "docs/shots/webhook-receiver.png"
     ],
-    "imported": "2026-12-18"
+    "imported": "2026-12-19"
   }
 }

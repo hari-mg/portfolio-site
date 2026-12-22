@@ -2,10 +2,13 @@
 permalink: /assets/tokens.css
 eleventyExcludeFromCollections: true
 ---
-/* Generated from DESIGN.md's front matter at build time. Do not edit: change DESIGN.md. */
+/* Generated at build time from DESIGN.md's front matter, and each listed sample's hero shape from its record. Do not edit. */
 @font-face{font-family:"Onest";font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/fonts/onest-latin-var.woff2) format("woff2")}
 {{ tokens.fallback | safe }}
 :root{{ '{' }}{{ tokens.light | safe }};--font:{{ tokens.font | safe }};color-scheme:light{{ '}' }}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){{ '{' }}{{ tokens.dark | safe }};color-scheme:dark{{ '}' }}}
 :root[data-theme=dark]{{ '{' }}{{ tokens.dark | safe }};color-scheme:dark{{ '}' }}
-@media print{:root:root:root{{ '{' }}{{ tokens.light | safe }};color-scheme:light{{ '}' }}}
+{#- Each listed sample's hero shape (width over height), so its frame can take the picture's width from the screen's
+    height before the picture arrives (site.css, ".hero.s .frame"; the page policy allows no inline styles). #}
+{% for x in samples.listed %}.r-{{ x.slug }}{{ '{' }}--r:{{ (x.hero_image.width / x.hero_image.height) | round(4) }}{{ '}' }}
+{% endfor %}@media print{:root:root:root{{ '{' }}{{ tokens.light | safe }};color-scheme:light{{ '}' }}}

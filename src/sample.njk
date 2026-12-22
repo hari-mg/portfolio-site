@@ -16,15 +16,21 @@ eleventyComputed:
 {%- from "macros.njk" import pic, flow with context -%}
 {%- set featured = [] %}{% set more = [] %}{% set off = [] -%}
 {%- for f in s.features %}{% if not f.in_demo %}{% set off = (off.push(f), off) %}{% elif f.featured %}{% set featured = (featured.push(f), featured) %}{% else %}{% set more = (more.push(f), more) %}{% endif %}{% endfor -%}
+{#- In the lists, full-row strips come after the others, so the screen shows them in the order they are read. -#}
+{%- set na = [] %}{% set nb = [] %}{% for f in more %}{% if f.image.wide %}{% set nb = (nb.push(f), nb) %}{% else %}{% set na = (na.push(f), na) %}{% endif %}{% endfor %}{% set more = na.concat(nb) -%}
+{%- set na = [] %}{% set nb = [] %}{% for f in off %}{% if f.image.wide %}{% set nb = (nb.push(f), nb) %}{% else %}{% set na = (na.push(f), na) %}{% endif %}{% endfor %}{% set off = na.concat(nb) -%}
 {%- macro acts(s) -%}
 {%- if s.demo_url or s.code_url %}<p class="acts">{% if s.demo_url %}<a class="btn" href="{{ s.demo_url }}">Try the demo</a>{% endif %}{% if s.code_url %}<a class="link" href="{{ s.code_url }}">Read the code</a>{% endif %}</p>
 {%- elif samples.preview %}<p class="note">Preview: the demo and the code are not live yet.</p>{% endif -%}
 {%- endmacro -%}
 {%- macro sizesOf(f) -%}
-{%- if f.image.wide %}(max-width: 76.5em) calc(100vw - 48px), 1176px{% elif f.image.tall %}192px{% else %}(max-width: 56.25em) calc(100vw - 48px), (max-width: 68.75em) calc(50vw - 44px), 370px{% endif -%}
+{%- if f.image.wide %}(max-width: 76.5em) calc(100vw - 48px), 1176px{% elif f.image.tall %}192px{% else %}(max-width: 56.25em) calc(100vw - 48px), (max-width: 76.5em) calc(50vw - 64px), 548px{% endif -%}
 {%- endmacro -%}
-{%- macro media(f, sizes, cap) -%}
-{%- if f.image %}<div class="pic{% if f.image.tall %} tall{% endif %}">{{ pic(s.slug, f.image, sizes=sizes, full=true, cap=cap) }}</div>
+{#- A feature row shows the picture's key part when the import cut one (round 3, decision 3); its link opens the whole. -#}
+{%- macro media(f, sizes, cap, row=false) -%}
+{%- set i = f.image -%}
+{%- if i and row and i.crop %}{% set i = { file: i.crop.file, dark: i.crop.dark, alt: i.alt, width: i.crop.width, height: i.crop.height, tall: i.tall, whole: i.file, whole_dark: i.dark } %}{% endif -%}
+{%- if i %}<div class="pic{% if i.tall %} tall{% endif %}">{{ pic(s.slug, i, sizes=sizes, full=true, cap=cap) }}</div>
 {%- else %}<p class="vid"><a class="link" href="/samples/{{ s.slug }}/{{ f.video.file }}#t={{ f.video.seconds }}">Shown in the video at {{ f.video.seconds | mmss }}</a></p>{% endif -%}
 {%- endmacro -%}
 <section class="hero s">
@@ -36,22 +42,27 @@ eleventyComputed:
 <p class="gu big">{{ s.home.text }}</p>{% endif %}
 <p class="by">Sample {{ s.number }}. Designed, built and tested by Hariharan Mohan: problem, screens and software.</p>
 </div>
-<figure class="shot"><div class="frame">{{ pic(s.slug, s.hero_image, lazy=true, high=true, sizes='(max-width: 68.75em) calc(100vw - 48px), 520px', full=true, cap=544) }}</div><figcaption>{{ flow(s.flow) }}</figcaption></figure>
+<figure class="shot"><div class="frame r-{{ s.slug }}">{{ pic(s.slug, s.hero_image, lazy=true, high=true, sizes='(max-width: 68.75em) calc(100vw - 48px), 520px', full=true, cap=544) }}</div><figcaption>{{ flow(s.flow) }}</figcaption></figure>
 </section>
+{#- Round 3: "On this page" under the hero (not on a phone), one link per section below. #}
+{%- set parts = [['problem', 'The problem'], ['does', 'What it does'], ['results', 'Test results, two models']] %}
+{%- if off.length %}{% set parts = (parts.push(['off', 'Built and tested, kept out of the public demo']), parts) %}{% endif %}
+{%- set parts = (parts.push(['tested', 'How it was tested']), parts) %}{% set parts = (parts.push(['try', 'Try it']), parts) %}
+<nav class="otp" aria-label="On this page"><ul role="list">{% for p in parts %}<li><a href="#{{ p[0] }}">{{ p[1] }}</a></li>{% endfor %}</ul></nav>
 
-<section class="block narrow"><h2>The problem</h2><p>{{ s.problem }}</p></section>
+<section class="block narrow"><h2 id="problem">The problem</h2><p>{{ s.problem }}</p></section>
 
-<section class="block"><h2>What it does</h2>
+<section class="block"><h2 id="does">What it does</h2>
 {%- if featured.length %}
 <div class="feats">
-{%- for f in featured %}<figure class="feat" data-feature="{{ f.id }}">{{ media(f, '360px' if f.image.tall else '(max-width: 56.25em) calc(100vw - 48px), 720px', 608 if f.image.tall else 544) }}<figcaption><h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></figcaption></figure>{% endfor %}
+{%- for f in featured %}<figure class="feat" data-feature="{{ f.id }}">{{ media(f, '360px' if f.image.tall else '(max-width: 56.25em) calc(100vw - 48px), 560px', 512 if f.image.tall else 544, true) }}<figcaption><h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></figcaption></figure>{% endfor %}
 </div>{% endif %}
 {%- if more.length %}
 <ul class="more" role="list">
 {%- for f in more %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></li>{% endfor %}
 </ul>{% endif %}
 </section>
-<section class="block report"><h2>Test results, two models</h2>
+<section class="block report"><h2 id="results">Test results, two models</h2>
 {%- if not s.report %}
 <p class="note">No release run yet: the results appear here once the working model's run is committed.</p>
 {%- else %}
@@ -65,7 +76,7 @@ eleventyComputed:
 {%- if m.working == 'live demo only' %}<td data-m="Working model" class="na">Live demo only</td>{% else %}<td data-m="Working model" class="got">{{ m.working.value }}<span class="met{% if not m.working.met %} no{% endif %}">{{ 'Met' if m.working.met else 'Not met' }}</span></td>{% endif %}</tr>
 {%- endfor %}
 </tbody>
-<tfoot><tr><td colspan="3" class="sp"></td><td class="imp">The same test cases on both models. The results are quoted for the working model; the demo model runs the free public demo.</td></tr></tfoot></table></div>
+<tfoot><tr><td colspan="4" class="imp">The same test cases on both models. The results are quoted for the working model; the demo model runs the free public demo.</td></tr></tfoot></table></div>
 {%- if s.report.demo_note %}
 <p class="note dn">About the demo model's run: {{ s.report.demo_note }}</p>{% endif %}
 {%- if s.report.misses.length %}
@@ -81,14 +92,17 @@ eleventyComputed:
 
 {%- if off.length %}
 
-<section class="block"><h2>Built and tested, kept out of the public demo</h2><ul class="more" role="list">
+<section class="block"><h2 id="off">Built and tested, kept out of the public demo</h2><ul class="more" role="list">
 {%- for f in off %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p><p class="off">{% if f.not_in_demo.startsWith("Not in this demo:") %}<strong>Not in this demo:</strong>{{ f.not_in_demo.slice(17) }}{% else %}{{ f.not_in_demo }}{% endif %}</p></li>{% endfor %}
 </ul></section>
 {%- endif %}
 
-<section class="block narrow"><h2>How it was tested</h2><ul class="plain">
+<section class="block narrow"><h2 id="tested">How it was tested</h2><ul class="plain">
 {%- for t in s.tested %}<li>{{ t }}</li>{% endfor %}
 </ul></section>
 
-<section class="block try"><h2>Try it</h2>{% if s.try_note %}<p>{{ s.try_note }}</p>{% endif %}
+<section class="block try"><h2 id="try">Try it</h2>{% if s.try_note %}<p>{{ s.try_note }}</p>{% endif %}
 {{ acts(s) }}<p class="hire">{{ site.hire }}</p></section>
+{#- Round 3: the next sample (wrapping round), and the way back to all samples. #}
+{%- set nx = [] %}{% for x in samples.listed %}{% if x.slug == s.slug and samples.count > 1 %}{% set nx = (nx.push(samples.listed[(loop.index0 + 1) % samples.count]), nx) %}{% endif %}{% endfor %}
+<nav class="nx" aria-label="More samples">{% if nx.length %}<a class="nxa" href="/samples/{{ nx[0].slug }}/"><span class="no">Next sample</span><span class="nm">{{ nx[0].title | nw | safe }}</span></a>{% endif %}<a class="link" href="/#work">All samples</a></nav>

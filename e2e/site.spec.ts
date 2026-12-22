@@ -156,19 +156,17 @@ test('pictures keep their own shape on the sample page at every width', async ({
   }
 });
 
-test('launch day, one sample: one tile beside the intro, no list, captured (DESIGN.md change 14)', async ({ page }) => {
+test('launch day, one sample: the viewer with one sample, below the intro, captured (DESIGN.md change 15)', async ({ page }) => {
   for (const theme of THEMES) for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await setTheme(page, theme);
     await page.goto('http://127.0.0.1:8094/');
     await expect(page.getByRole('heading', { level: 2, name: 'One sample' })).toBeVisible();
-    await expect(page.locator('.tile')).toHaveCount(1);
-    await expect(page.locator('.vlist')).toHaveCount(0);
-    if (width >= 1440) {
-      const pic = await page.locator('.tile .frame').boundingBox();
-      const intro = await page.locator('.who').boundingBox();
-      expect(pic!.x, 'tile beside the intro').toBeGreaterThan(intro!.x + intro!.width);
-    }
+    await expect(page.locator('.stage .vp')).toHaveCount(1);
+    await expect(page.locator('.stage .vp')).toBeVisible();
+    const pic = await page.locator('.vp .frame').boundingBox();
+    const intro = await page.locator('.hero.view').boundingBox();
+    expect(pic!.y, 'the sample sits below the intro').toBeGreaterThan(intro!.y + intro!.height);
     await noSidewaysScroll(page);
     await page.locator('#work').screenshot({ path: `${SHOTS}/one-sample-${width}-${theme}.png` });
   }
@@ -249,7 +247,7 @@ test.describe('with script off', () => {
     await expect(page.locator('.stage .vp')).toHaveCount(8);
     for (const p of await page.locator('.stage .vp').all()) await expect(p).toBeVisible();
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).toBe('rgb(15, 25, 34)');
+    expect(bg).toBe('rgb(18, 21, 25)'); // dark option A ground #121519 (round 3)
   });
 });
 

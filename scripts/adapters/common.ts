@@ -3,10 +3,11 @@
 // cannot read becomes a blocker (the sample is then not listed) or an error (the import stops).
 import { createHash } from 'node:crypto';
 import { longDate } from '../dates.ts';
+import { shapeOf } from '../mat.ts';
 
 export type Read = (path: string) => Buffer | undefined;
 export type Meta = { repo: string; commit: string; imported: string };
-export type Image = { file: string; dark?: string; alt: string; width: number; height: number; tall?: boolean; wide?: boolean };
+export type Image = { file: string; dark?: string; alt: string; width: number; height: number; tall?: boolean; wide?: boolean; home?: { file: string; dark?: string; width: number; height: number } };
 export type Imported = { record: any; images: { from: string; to: string }[] };
 
 /** Width and height from a PNG's header (bytes 16 to 23 of the IHDR chunk). */
@@ -37,8 +38,7 @@ export function picture(read: Read, path: string, alt: string, images: Imported[
   // Order the keys as the record lists them, and mark a phone-shaped picture so it is shown narrow.
   // The PNG is the source; the build makes the AVIF, WebP and JPEG copies at several widths (eleventy.config.js).
   const out: Image = img.dark ? { file: img.file, dark: img.dark, alt, width, height } : { file: img.file, alt, width, height };
-  if (height / width > 1.3) out.tall = true;
-  if (width / height >= 4) out.wide = true;
+  Object.assign(out, shapeOf(width, height));
   images.push({ from: path, to: out.file });
   return out;
 }

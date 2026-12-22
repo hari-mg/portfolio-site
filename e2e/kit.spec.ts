@@ -23,7 +23,7 @@ async function enforce(page: Page, file: string) {
   });
 }
 
-test('the built policy blocks nothing the pages use: both themes, sample tiles, facts, the folded misses, theme switch, full-size pictures', async ({ page }) => {
+test('the built policy blocks nothing the pages use: both themes, the sample viewer, facts, the folded misses, theme switch, full-size pictures', async ({ page }) => {
   const file = readFileSync('dist-preview/_headers', 'utf8');
   expect(headersFor(file, '/')['content-security-policy']).toContain("default-src 'none'");
   await enforce(page, file);

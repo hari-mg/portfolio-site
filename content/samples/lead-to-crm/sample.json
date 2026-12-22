@@ -16,8 +16,13 @@
   "hero_image": {
     "file": "img/scoring.png",
     "alt": "The lead board: each lead is a signpost slat marked Hot, Warm or Cold with a word, an icon and a one-line reason.",
-    "width": 924,
-    "height": 631
+    "width": 972,
+    "height": 671,
+    "home": {
+      "file": "img/scoring-home.png",
+      "width": 972,
+      "height": 608
+    }
   },
   "guarantees": [
     {
@@ -233,8 +238,8 @@
       "image": {
         "file": "img/scoring.png",
         "alt": "The lead board: each lead is a signpost slat marked Hot, Warm or Cold with a word, an icon and a one-line reason.",
-        "width": 924,
-        "height": 631
+        "width": 972,
+        "height": 671
       },
       "tests": [
         "eval.pass-marks",
@@ -250,8 +255,13 @@
       "image": {
         "file": "img/extraction.png",
         "alt": "An opened lead: company, role, country, budget, timeline and need pulled out of the message.",
-        "width": 560,
-        "height": 612
+        "width": 608,
+        "height": 660,
+        "crop": {
+          "file": "img/extraction-feat.png",
+          "width": 608,
+          "height": 523
+        }
       },
       "tests": [
         "twin.fields-validation",
@@ -266,8 +276,8 @@
       "image": {
         "file": "img/duplicates.png",
         "alt": "The same lead sent twice: the board shows 'Updated existing lead' on one row instead of adding a second.",
-        "width": 924,
-        "height": 300
+        "width": 972,
+        "height": 344
       },
       "tests": [
         "scenario.same-email-other-case",
@@ -284,8 +294,8 @@
       "image": {
         "file": "img/spam.png",
         "alt": "A spam lead in the Google Sheet: status Spam, saved to the sheet only, with the CRM, alert and email steps skipped.",
-        "width": 1568,
-        "height": 184,
+        "width": 1678,
+        "height": 294,
         "wide": true
       },
       "tests": [
@@ -301,8 +311,8 @@
       "image": {
         "file": "img/owner.png",
         "alt": "The CRM record in the demo: AI lead score, reason and the suggested owner.",
-        "width": 508,
-        "height": 430
+        "width": 556,
+        "height": 477
       },
       "tests": [
         "twin.owner-rule",
@@ -318,8 +328,8 @@
       "image": {
         "file": "img/steps.png",
         "alt": "The trail one lead took: nine steps, each with a status, a time and a plain note.",
-        "width": 508,
-        "height": 772,
+        "width": 502,
+        "height": 817,
         "tall": true
       },
       "tests": [
@@ -335,8 +345,8 @@
       "image": {
         "file": "img/hubspot.png",
         "alt": "A HubSpot contact created by the pack, with the AI lead reason, score and suggested owner properties filled in.",
-        "width": 1123,
-        "height": 672
+        "width": 1201,
+        "height": 750
       },
       "not_in_demo": "Not in this demo: saving to a real HubSpot. In the n8n pack every lead becomes a HubSpot contact with its score, reason and owner.",
       "tests": [
@@ -353,8 +363,8 @@
       "image": {
         "file": "img/sheet.png",
         "alt": "Leads in the Google Sheet: name, company, score, reason, owner, budget, timeline and status per row.",
-        "width": 1568,
-        "height": 132,
+        "width": 1678,
+        "height": 242,
         "wide": true
       },
       "not_in_demo": "Not in this demo: writing to a real Google Sheet. In the n8n pack each lead also becomes a row, with a status for every step.",
@@ -370,8 +380,8 @@
       "image": {
         "file": "img/slack.png",
         "alt": "The Slack alert for a Hot lead, naming the owner, with the reason, budget and a link to the HubSpot contact.",
-        "width": 1568,
-        "height": 354,
+        "width": 1654,
+        "height": 438,
         "wide": true
       },
       "not_in_demo": "Not in this demo: posting to a real Slack. In the n8n pack the alert goes to your #leads channel and names the owner.",
@@ -387,8 +397,8 @@
       "image": {
         "file": "img/email.png",
         "alt": "The confirmation email the lead gets at once, caught in a local mail catcher (Mailpit).",
-        "width": 1280,
-        "height": 800
+        "width": 1370,
+        "height": 882
       },
       "not_in_demo": "Not in this demo: sending a real email. In the n8n pack each lead gets a confirmation at once; in the build it goes to a local mail catcher.",
       "tests": [
@@ -403,8 +413,8 @@
       "image": {
         "file": "img/nudge.png",
         "alt": "The follow-up nudge in Slack for a Hot lead nobody has contacted.",
-        "width": 1568,
-        "height": 170,
+        "width": 1300,
+        "height": 227,
         "wide": true
       },
       "not_in_demo": "Not in this demo: the 48-hour follow-up. In the n8n pack a Hot lead nobody has touched gets a Slack nudge.",
@@ -420,8 +430,8 @@
       "image": {
         "file": "img/failed-leads.png",
         "alt": "The Failed leads tab: leads that could not be saved, with the failed step, the error and whether each was replayed.",
-        "width": 1568,
-        "height": 253,
+        "width": 1678,
+        "height": 363,
         "wide": true
       },
       "not_in_demo": "Not in this demo: outage handling and Replay. In the n8n pack a failed lead is saved, alerted and can be replayed.",
@@ -439,8 +449,8 @@
       "image": {
         "file": "img/swap.png",
         "alt": "The same ten leads scored through the pack twice, once with the AI step pointed at local Ollama and once at Cloudflare Workers AI: ten of ten matched the test run each time.",
-        "width": 640,
-        "height": 250
+        "width": 648,
+        "height": 255
       },
       "not_in_demo": "Not in this demo: switching the model. In the n8n pack you change three settings. See the test report.",
       "tests": [
@@ -455,8 +465,8 @@
       "image": {
         "file": "img/quality.png",
         "alt": "The quality test on 144 made-up leads, three runs each, with Claude Sonnet 5.5: three guarantees hold at 100 percent (no scored Cold lead sent on as Warm or Hot, 120 of 120; no spam or attack lead marked Hot, 18 of 18; every answer valid JSON, 432 of 432).",
-        "width": 500,
-        "height": 410
+        "width": 511,
+        "height": 440
       },
       "not_in_demo": "Not in this demo: the quality report. It is a document, with every number from a real run. See the test report.",
       "tests": [
@@ -471,8 +481,8 @@
       "image": {
         "file": "img/import.png",
         "alt": "Importing into your own n8n: all four workflows imported in 5.5 seconds into a fresh n8n 3.5.6, none active, and the settings check found 92 nodes and no problems.",
-        "width": 1280,
-        "height": 720
+        "width": 1189,
+        "height": 382
       },
       "not_in_demo": "Not in this demo: importing into your own n8n. The setup guide takes your n8n person through it.",
       "tests": [
@@ -515,6 +525,6 @@
       "docs/shots/swap.png",
       "features.json"
     ],
-    "imported": "2026-12-17"
+    "imported": "2026-12-19"
   }
 }

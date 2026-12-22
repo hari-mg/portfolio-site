@@ -1,13 +1,15 @@
 {#- A record picture with its dark version; the dark one shows only in the dark theme. A raster picture is served
     from the build's AVIF and WebP copies at several widths, with a JPEG fallback (eleventy.config.js, `pictures`);
     `sizes` says how wide it shows, so the browser fetches the smallest copy that is sharp there. -#}
-{%- macro one(slug, file, cls, img, lazy, alt, sizes, full, cap, high) -%}
+{%- macro one(slug, file, cls, img, lazy, alt, sizes, full, cap, high, whole) -%}
 {%- set m = pictures[slug + '/' + file] -%}
+{#- whole: the file the full-size link opens, when the picture shown is a crop of it (round 3). -#}
+{%- set wm = pictures[slug + '/' + whole] if whole else m -%}
 {#- cap: the tallest the picture may show, in px. Its width and height attributes are scaled to fit it, so the
     browser keeps the right space before the picture loads and the frame hugs the picture (site.css). -#}
 {%- set aw = img.width %}{% set ah = img.height -%}
-{%- if cap and img.height > cap %}{% set aw = (img.width * cap / img.height) | round %}{% set ah = cap %}{% endif -%}
-{%- if full %}<a class="zoom{% if cls %} {{ cls }}{% endif %}" href="{{ m.full if m else '/samples/' + slug + '/' + file }}">{% set cls = '' %}{% endif -%}
+{%- if cap and img.height > cap %}{% set aw = (img.width * cap / img.height) | round(0, 'floor') %}{% set ah = cap %}{% endif -%}
+{%- if full %}<a class="zoom{% if cls %} {{ cls }}{% endif %}" href="{{ wm.full if wm else '/samples/' + slug + '/' + (whole or file) }}">{% set cls = '' %}{% endif -%}
 {%- if m %}<picture><source type="image/avif" srcset="{{ m.avif }}" sizes="{{ sizes }}"><source type="image/webp" srcset="{{ m.webp }}" sizes="{{ sizes }}">{% endif -%}
 <img{% if cls %} class="{{ cls }}"{% endif %} src="{{ m.jpeg if m else '/samples/' + slug + '/' + file }}" alt="{{ img.alt if alt else '' }}" width="{{ aw }}" height="{{ ah }}"{% if lazy %} loading="lazy"{% endif %}{% if high %} fetchpriority="high"{% endif %} decoding="async">
 {%- if m %}</picture>{% endif -%}
@@ -15,8 +17,8 @@
 {%- endmacro -%}
 {#- full: the picture is a link to its full-size copy, opened in the same tab. -#}
 {%- macro pic(slug, img, lazy=true, alt=true, sizes='100vw', full=false, cap=0, high=false) -%}
-{{ one(slug, img.file, 'tl' if img.dark else '', img, lazy, alt, sizes, full, cap, high) }}
-{%- if img.dark %}{{ one(slug, img.dark, 'td', img, lazy, alt, sizes, full, cap, high) }}{% endif -%}
+{{ one(slug, img.file, 'tl' if img.dark else '', img, lazy, alt, sizes, full, cap, high, img.whole) }}
+{%- if img.dark %}{{ one(slug, img.dark, 'td', img, lazy, alt, sizes, full, cap, high, img.whole_dark) }}{% endif -%}
 {%- endmacro -%}
 
 {%- macro flow(f) -%}

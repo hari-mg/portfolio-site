@@ -9,6 +9,7 @@ import { adaptDocQa } from './adapters/doc-qa.ts';
 import { adaptLeadToCrm } from './adapters/lead-to-crm.ts';
 import type { Read } from './adapters/common.ts';
 import { validateRecord } from './checks.ts';
+import { matRecord } from './mat.ts';
 
 const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm };
 // The private working repo each import reads from, recorded as the record's source (the public copies carry no history,
@@ -39,6 +40,11 @@ const words = JSON.parse(readFileSync(wordsFile, 'utf8'));
 if (words.slug !== slug) { console.error(`${wordsFile}: slug "${words.slug}" is not "${slug}"`); process.exit(1); }
 const imported = new Date().toISOString().slice(0, 10);
 const { record, images } = ADAPTERS[slug](read, words, { repo: `https://github.com/${SOURCE_REPO[slug]}`, commit, imported });
+// Round 3, decision 2: every screenshot trimmed and given an even margin in its own edge colour; the hero's 16:10 home crop.
+const files = new Map(images.map(({ from, to }) => [to, read(from)!] as [string, Buffer]));
+// A feature picture taller than its row allows is cut by hand at a row named in the words file ("feature_crop").
+// A source screenshot that ends part-way through a line is cut at a row named in the words file ("picture_cut").
+await matRecord(record, files, words.mat_edge ?? {}, words.feature_crop ?? {}, words.picture_cut ?? {});
 
 const errors = validateRecord(record);
 if (errors.length) { console.error(`Not imported; the record fails its checks:\n- ${errors.join('\n- ')}`); process.exit(1); }
@@ -46,10 +52,10 @@ if (errors.length) { console.error(`Not imported; the record fails its checks:\n
 const out = join('content', 'samples', slug);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'img'), { recursive: true });
-for (const { from, to } of images) writeFileSync(join(out, to), read(from)!);
+for (const [to, buf] of files) writeFileSync(join(out, to), buf);
 writeFileSync(join(out, 'sample.json'), JSON.stringify(record, null, 2) + '\n');
 
 const dirty = git('status', '--porcelain').toString().trim();
-console.log(`${slug}: imported from ${repo} at ${commit} (${record.features.length} features, ${images.length} pictures, ${record.report ? `report of ${record.report.run_date}` : 'no report'})`);
+console.log(`${slug}: imported from ${repo} at ${commit} (${record.features.length} features, ${files.size} pictures, ${record.report ? `report of ${record.report.run_date}` : 'no report'})`);
 if (dirty) console.log('note: the sample repo has uncommitted changes; only committed files were read');
 console.log(record.blockers.length ? `not ready to list:\n- ${record.blockers.join('\n- ')}` : 'ready to list');

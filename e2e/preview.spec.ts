@@ -50,12 +50,12 @@ for (const width of WIDTHS) for (const theme of THEMES) {
   });
 }
 
-test('home tiles: each real screenshot is shown whole, never cropped to the frame', async ({ page }) => {
+test('home viewer: each real screenshot (the 16:10 home crop) is shown whole, never cropped to the frame', async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(BASE + '/');
     await loadAllImages(page);
-    const cropped = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.tile .frame img, .vp .frame img')]
+    const cropped = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vp .frame img')]
       .filter((i) => i.offsetParent && i.naturalWidth)
       .filter((i) => getComputedStyle(i).objectFit !== 'contain'
         && Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) / (i.naturalWidth / i.naturalHeight) > 0.02)
@@ -122,13 +122,12 @@ test('pictures are responsive (SPEC section 6): AVIF and WebP at several widths 
       return out;
     }), name)));
   }
-  // The viewer's 160 px thumbnails (sizes="160px") are checked against real files only when four real samples are
-  // listed: below four the home shows tiles (DESIGN.md change 14), and the fixture site's pictures are SVG.
-  // The home tiles at 1440 (about 280 px wide) fetch a small file, not the full-size one.
+  // The viewer's 160 px thumbnails (sizes="160px") fetch a small file, not the full-size one (round 3: the viewer is
+  // used for any number of samples).
   await page.goto(BASE + '/');
   await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
   await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete));
-  const tiles = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.tile img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
+  const tiles = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vlist .th img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
   expect(tiles.length).toBe(2);
   for (const t of tiles) expect(t.w, t.src).toBeLessThanOrEqual(640);
   expect(problems).toEqual([]);
@@ -148,7 +147,11 @@ test('every screenshot on a sample page opens full size in the same tab (SPEC se
         // WCAG 2.4.4: a screen reader hears what the link does, not only what the picture shows.
         if (!p.name.endsWith('Opens the picture full size.')) problems.push(`${name} ${theme}: link "${p.name}" does not say it opens the picture`);
         if (p.target) problems.push(`${name} ${theme}: "${p.alt}" opens a new tab`);
-        if (p.href !== p.widest) problems.push(`${name} ${theme}: "${p.alt}" opens ${p.href}, not the widest copy ${p.widest}`);
+        // A feature row may show a crop of the picture (round 3, cut at import, file name "-feat"): its link opens the
+        // whole picture's widest copy instead; the size check below holds it to at least the shown width.
+        const base = p.widest.includes('-feat-') ? p.widest.replace(/-feat-.*$/, '') : '';
+        if (base ? !(p.href.startsWith(base + '-') && /-[A-Za-z0-9_-]{10}-\d+\.webp$/.test(p.href.slice(base.length)) && !p.href.includes('-feat-')) : p.href !== p.widest)
+          problems.push(`${name} ${theme}: "${p.alt}" opens ${p.href}, not the widest copy ${p.widest}`);
         const r = await request.get(BASE + p.href);
         if (!r.ok() || !/^image\//.test(r.headers()['content-type'] ?? '')) { problems.push(`${name}: ${p.href} answers ${r.status()} ${r.headers()['content-type']}`); continue; }
         const size = await page.evaluate(async (u) => { const i = new Image(); i.src = u; await i.decode(); return i.naturalWidth; }, p.href);

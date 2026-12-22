@@ -57,9 +57,9 @@ test('a page title is larger than the section headings below it at every width (
   expect(wrong).toEqual([]);
 });
 
-test('sections on a sample page are evenly spaced: 96 px on a laptop, 56 px on a phone (DESIGN.md layout, step 2)', async ({ page }) => {
+test('sections on a sample page are evenly spaced: 96 px on a laptop, 64 px on a phone (DESIGN.md layout, round 3)', async ({ page }) => {
   const off: string[] = [];
-  for (const [width, gap] of [[1440, 96], [390, 56]]) {
+  for (const [width, gap] of [[1440, 96], [390, 64]]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of SAMPLES) {
       await page.goto(BASE + path);
@@ -68,7 +68,9 @@ test('sections on a sample page are evenly spaced: 96 px on a laptop, 56 px on a
         const bottom = (s: HTMLElement) => Math.max(...[...s.querySelectorAll<HTMLElement>('*')].filter((e) => e.offsetParent && e.checkVisibility()).map((e) => { // the folded misses take no room
           const r = e.getBoundingClientRect(); return r.bottom;
         }));
-        return secs.slice(1).map((s, i) => Math.round(s.querySelector('h2')!.getBoundingClientRect().top - bottom(secs[i])));
+        // Measured from whatever shows just above the section ("On this page" under the hero, round 3).
+        const above = (s: HTMLElement) => { let e = s.previousElementSibling as HTMLElement | null; while (e && !e.checkVisibility()) e = e.previousElementSibling as HTMLElement | null; return e!; };
+        return secs.slice(1).map((s) => Math.round(s.querySelector('h2')!.getBoundingClientRect().top - bottom(above(s))));
       });
       for (const g of gaps) if (Math.abs(g - gap) > 2) off.push(`${path} at ${width}: gaps ${gaps.join(', ')}`);
     }

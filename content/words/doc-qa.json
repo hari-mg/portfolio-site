@@ -1,5 +1,5 @@
 {
-  "_note": "The site's words for sample 1 (SPEC.md section 5). Facts come from the sample's own files: title, line, lede, flow and problem from its case study (doc-qa/docs/case-study.md) and the site mockup (v-viewer/sample.html); the tested lines from the case study's 'How I know it works'; alt texts written here from each committed picture, each with that picture's fingerprint (the import flags an alt whose picture has since changed). Add demo_url and code_url only once each is live. Model names from the release run's ledger (docs/release/claude-sonnet-v3/ledger.json records each answer's model as claude-code:claude-sonnet-5-5) and the demo's own names (public/app.js); report_note and the guarantee from docs/release/release-report.json; the first tested line from docs/what-broke.md (the held-back set was scored four times). demo_url and code_url added 2026-12-18 (public code hari-mg/doc-qa-sample, from sample 1's session).",
+  "_note": "The site's words for sample 1 (SPEC.md section 5). Facts come from the sample's own files: title, line, lede, flow and problem from its case study (doc-qa/docs/case-study.md) and the site mockup (v-viewer/sample.html); the tested lines from the case study's 'How I know it works'; alt texts written here from each committed picture, each with that picture's fingerprint (the import flags an alt whose picture has since changed). Add demo_url and code_url only once each is live. Model names from the release run's ledger (docs/release/claude-sonnet-v3/ledger.json records each answer's model as claude-code:claude-sonnet-5-5) and the demo's own names (public/app.js); report_note and the guarantee from docs/release/release-report.json; the first tested line from docs/what-broke.md (the held-back set was scored four times). demo_url and code_url added 2026-12-18 (public code hari-mg/doc-qa-sample, from sample 1's session). mat_edge, feature_crop and picture_cut (design round 3, 2026-12-19): the margin colour for pictures whose corner is not their page, the row where a tall feature picture is cut to its key part, and the row where a screenshot that ends part-way through a line is shortened, all picked here by eye from the pictures.",
   "slug": "doc-qa",
   "number": 1,
   "title": "Document Q&A that shows its page",
@@ -108,5 +108,17 @@
     "Browser tests run on a laptop, an Android phone profile and an iPhone profile, with axe-core checks against WCAG 2.2 AA in light and dark, and a sideways-scroll check at six screen widths.",
     "The quote check proves the quoted words are on the cited page, not that the answer says what the quote says; the test questions score that."
   ],
-  "try_note": "The demo answers questions about Brightnook’s 14 made-up documents with Gemma 4 26B, a free model on Cloudflare Workers AI, with a daily cap. The scores above are Claude Sonnet 5.5’s, with this model’s beside them."
+  "try_note": "The demo answers questions about Brightnook’s 14 made-up documents with Gemma 4 26B, a free model on Cloudflare Workers AI, with a daily cap. The scores above are Claude Sonnet 5.5’s, with this model’s beside them.",
+  "mat_edge": {
+    "img/limits.png": "#FFFFFF",
+    "img/limits-dark.png": "#1B1813",
+    "img/page-view.png": "#FFF1B0",
+    "img/page-view-dark.png": "#2A261F"
+  },
+  "feature_crop": {
+    "img/citations.png": 925
+  },
+  "picture_cut": {
+    "img/test-report.png": 765
+  }
 }

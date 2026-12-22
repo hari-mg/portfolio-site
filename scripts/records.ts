@@ -14,7 +14,7 @@ export { longDate };
 
 function filesOf(r: any): string[] {
   const out: string[] = [];
-  const add = (img: any) => { if (img) for (const k of ['file', 'dark']) if (img[k]) out.push(img[k]); };
+  const add = (img: any) => { if (img) for (const k of ['file', 'dark']) { if (img[k]) out.push(img[k]); if (img.home?.[k]) out.push(img.home[k]); if (img.crop?.[k]) out.push(img.crop[k]); } };
   add(r.hero_image);
   for (const f of r.features) { add(f.image); if (f.video) out.push(f.video.file); }
   return out;

@@ -442,6 +442,62 @@
         "wide": {
           "type": "boolean",
           "description": "A strip at least four times as wide as tall (a sheet row, an alert), shown across a full row"
+        },
+        "home": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "width",
+            "height"
+          ],
+          "description": "The hero's 16:10 crop for the home viewer, cut between lines (round 3, decision 1)",
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+            },
+            "dark": {
+              "type": "string",
+              "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "crop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "width",
+            "height"
+          ],
+          "description": "A feature picture's key part, cut by hand at import between lines, for its row on the case study; the whole picture stays the full-size link (round 3, decision 3)",
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+            },
+            "dark": {
+              "type": "string",
+              "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       }
     },

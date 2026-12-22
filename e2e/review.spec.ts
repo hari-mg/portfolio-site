@@ -4,8 +4,8 @@ import { test, expect, type Page } from '@playwright/test';
 
 const BASE = 'http://127.0.0.1:8095';
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-const INK = { light: rgb('#0C1B2A'), dark: rgb('#E8EEF3') };
-const SOFT = { light: rgb('#3F5163'), dark: rgb('#A7B6C4') };
+const INK = { light: rgb('#0C1B2A'), dark: rgb('#E5E8EB') };
+const SOFT = { light: rgb('#3F5163'), dark: rgb('#A8AFB5') };
 async function setTheme(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
 }
@@ -45,7 +45,8 @@ test('"Not in this demo": the benefit line is in ink, the limit line quieter wit
 });
 
 test('the sample label band is navy in light and dark sky in dark, never the brightest thing on a dark page', async ({ page }) => {
-  for (const [theme, bg] of [['light', rgb('#0C1B2A')], ['dark', rgb('#1F3B54')]] as const) {
+  // Dark option A (round 3): the band takes the sky tone #21303C.
+  for (const [theme, bg] of [['light', rgb('#0C1B2A')], ['dark', rgb('#21303C')]] as const) {
     await setTheme(page, theme);
     await page.goto(BASE + '/samples/doc-qa/');
     expect(await page.locator('.label:not([data-preview])').evaluate((e) => getComputedStyle(e).backgroundColor), theme).toBe(bg);
