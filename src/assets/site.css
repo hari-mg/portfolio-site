@@ -221,7 +221,7 @@ picture{display:contents}
 .misses2 .mq{font-weight:600}
 .misses2 .who{font-size:0.875rem;color:var(--soft);margin-top:4px}
 
-/* features (D-59): large rows with the picture capped near 560 px wide and 480 tall (phone-shaped ones 512), the
+/* features (D-59): large rows with the picture capped near 560 px wide and 480 tall (tall ones 512), the
    text beside it from the top; then the lists */
 .feats{display:grid;gap:64px}
 .feat{margin:0;display:grid;grid-template-columns:minmax(0,min(35rem,56%)) minmax(0,1fr);gap:48px;align-items:start}
@@ -231,7 +231,7 @@ picture{display:contents}
 .feat .pic:not(.tall)>.zoom{width:100%}
 /* Wide pictures fill the column, at most 480 px tall (cut to their key part at import, so the browser crops nothing). */
 .feat .pic:not(.tall) img{width:100%;height:auto;max-height:30rem;object-fit:cover;object-position:top center}
-/* A phone-shaped picture shows at the size its attributes give, capped at 512 px tall in sample.njk. */
+/* A tall picture (more than 1.15 times as tall as wide) shows at the size its attributes give, capped at 512 px tall in sample.njk. */
 .feat .pic.tall img{max-width:100%}
 .feat figcaption{padding-top:8px}
 .feat h3{font:600 1.125rem/1.35 var(--font);margin:0 0 8px}

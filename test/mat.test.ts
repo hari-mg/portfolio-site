@@ -3,9 +3,9 @@
 // crop of the hero, cut in a gap between lines. Decision each test feeds: whether the import makes the agreed pictures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { mat, matPair, homeCrop, marginFor, cropAt, matRecord } from '../scripts/mat.ts';
+import { mat, matPair, homeCrop, marginFor, cropAt, matRecord, shapeOf } from '../scripts/mat.ts';
 
 type RGB = [number, number, number];
 const png = (w: number, h: number, bg: RGB, boxes: { x: number; y: number; w: number; h: number; c: RGB }[]) =>
@@ -146,10 +146,44 @@ test('matRecord: a named cut shortens the whole picture for the hero and every f
   assert.ok(b.bottom >= 20, 'the cut edge gets its margin');
 });
 
+// Sample 2's own hero and home pictures (2026-12-22): a whole app page and a 16:10 crop, made for the site with their margins.
+test('matRecord: a hero that comes with its own home picture is left as the sample made it; the features are still matted', async () => {
+  const hero = await png(400, 340, [20, 80, 80], [{ x: 0, y: 40, w: 400, h: 300, c: [240, 240, 240] }]);
+  const home = await png(320, 200, [255, 255, 255], [{ x: 4, y: 4, w: 100, h: 20, c: [0, 0, 0] }]);
+  const shot = await png(300, 200, [255, 255, 255], [{ x: 2, y: 2, w: 200, h: 100, c: [0, 0, 0] }]);
+  const record: any = { hero_image: { file: 'img/hero.png', alt: 'H', width: 400, height: 340, home: { file: 'img/home.png', alt: 'O', width: 320, height: 200 } }, features: [{ id: 'f', image: { file: 'img/f.png', alt: 'F', width: 300, height: 200 } }] };
+  const before = structuredClone(record.hero_image);
+  const files = new Map([['img/hero.png', hero], ['img/home.png', home], ['img/f.png', shot]]);
+  await matRecord(record, files);
+  assert.deepEqual(record.hero_image, before);
+  assert.ok(files.get('img/hero.png')!.equals(hero) && files.get('img/home.png')!.equals(home));
+  assert.equal(files.has('img/hero-home.png'), false);
+  assert.ok((await border(files.get('img/f.png')!)).left >= 20);
+});
+
+// Sample 2's retaken step list (540 by 633): in the wide rule the browser cut its last steps (2026-12-22).
+test('shapeOf: a picture clearly taller than wide is shown whole at its own width; a near-square one is not', () => {
+  assert.deepEqual(shapeOf(540, 633), { tall: true });
+  assert.deepEqual(shapeOf(540, 541), {});
+  assert.deepEqual(shapeOf(467, 494), {});
+});
+
+test('featured pictures: none is taller than its row allows without a crop made at import', () => {
+  const cut: string[] = [];
+  for (const slug of readdirSync('content/samples')) for (const f of JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8')).features) {
+    const i = f.featured && f.image && !f.image.tall ? f.image.crop ?? f.image : undefined;
+    if (i && (540 * i.height) / i.width > 480) cut.push(`${slug}/${f.id}: ${i.width} by ${i.height}`);
+  }
+  assert.deepEqual(cut, []);
+});
+
 test('the imported screenshots all sit on an even margin of at least 20 px on every side', async () => {
   const thin: string[] = [];
   for (const slug of readdirSync('content/samples')) {
-    for (const f of readdirSync(`content/samples/${slug}/img`).filter((f) => f.endsWith('.png'))) {
+    const h = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8')).hero_image;
+    // A hero with its own home picture was made for the site by the sample, whole page and margins included.
+    const own = h.home && !/-home\.png$/.test(h.home.file) ? [h.file, h.dark, h.home.file, h.home.dark] : [];
+    for (const f of readdirSync(`content/samples/${slug}/img`).filter((f) => f.endsWith('.png') && !own.includes(`img/${f}`))) {
       const b = await border((await sharp(`content/samples/${slug}/img/${f}`).toBuffer()));
       const sides = f.includes('-home') ? [b.top, b.left, b.right] : [b.top, b.bottom, b.left, b.right]; // a -feat crop gets its bottom margin back
       if (Math.min(...sides) < 20) thin.push(`${slug}/${f}: ${sides.join(', ')}`);

@@ -7,7 +7,7 @@ import { shapeOf } from '../mat.ts';
 
 export type Read = (path: string) => Buffer | undefined;
 export type Meta = { repo: string; commit: string; imported: string };
-export type Image = { file: string; dark?: string; alt: string; width: number; height: number; tall?: boolean; wide?: boolean; home?: { file: string; dark?: string; width: number; height: number } };
+export type Image = { file: string; dark?: string; alt: string; width: number; height: number; tall?: boolean; wide?: boolean; home?: { file: string; dark?: string; alt?: string; width: number; height: number } };
 export type Imported = { record: any; images: { from: string; to: string }[] };
 
 /** Width and height from a PNG's header (bytes 16 to 23 of the IHDR chunk). */

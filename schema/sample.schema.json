@@ -451,7 +451,7 @@
             "width",
             "height"
           ],
-          "description": "The hero's 16:10 crop for the home viewer, cut between lines (round 3, decision 1)",
+          "description": "The hero's 16:10 crop for the home viewer, cut between lines (round 3, decision 1), or the 16:10 picture the sample made for it, with its own alt",
           "properties": {
             "file": {
               "type": "string",
@@ -460,6 +460,10 @@
             "dark": {
               "type": "string",
               "pattern": "^img/[A-Za-z0-9._-]+\\.(jpg|png|webp|avif|svg)$"
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 5
             },
             "width": {
               "type": "integer",

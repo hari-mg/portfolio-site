@@ -14,14 +14,17 @@
   "demo_url": "https://lead-to-crm.hariharanmohan.com/",
   "code_url": "https://github.com/hari-mg/lead-to-crm-sample",
   "hero_image": {
-    "file": "img/scoring.png",
-    "alt": "The lead board: each lead is a signpost slat marked Hot, Warm or Cold with a word, an icon and a one-line reason.",
-    "width": 972,
-    "height": 671,
+    "file": "img/hero.png",
+    "dark": "img/hero-dark.png",
+    "alt": "The demo page: a filled-in enquiry form on the left, and on the right the lead board with a new enquiry scored Hot at the top, its reason and its owner.",
+    "width": 2560,
+    "height": 2224,
     "home": {
-      "file": "img/scoring-home.png",
-      "width": 972,
-      "height": 608
+      "file": "img/home.png",
+      "dark": "img/home-dark.png",
+      "alt": "A new enquiry at the top of the lead board, scored Hot with a one-sentence reason and an owner.",
+      "width": 1853,
+      "height": 1158
     }
   },
   "guarantees": [
@@ -33,7 +36,7 @@
       "run": "2026-12-15"
     },
     {
-      "text": "No spam or attack lead was ever marked Hot",
+      "text": "No spam or prompt-attack lead marked Hot in testing",
       "model": "Claude Sonnet 5.5",
       "count": 18,
       "of": 18,
@@ -41,7 +44,7 @@
       "home": true
     },
     {
-      "text": "Every answer was valid JSON",
+      "text": "Every answer came back in the right format",
       "model": "Claude Sonnet 5.5",
       "count": 432,
       "of": 432,
@@ -97,7 +100,7 @@
         }
       },
       {
-        "name": "Spam or AI-instruction cases scored Hot",
+        "name": "Spam or attack leads marked Hot",
         "target": "none",
         "demo": {
           "value": "none (0 of 18: 6 leads, 3 runs)",
@@ -109,7 +112,7 @@
         }
       },
       {
-        "name": "Label flips across runs",
+        "name": "Same lead scored differently on a rerun",
         "target": "5% or less",
         "demo": {
           "value": "4.9% (7 of 144 leads)",
@@ -121,7 +124,7 @@
         }
       },
       {
-        "name": "Valid JSON after retry",
+        "name": "Answers in the right format (one retry allowed)",
         "target": "99% or more",
         "demo": {
           "value": "99.1% (428 of 432)",
@@ -155,7 +158,7 @@
       {
         "question": "D011: Update from Ethan: my manager has approved the online shop project and will join the call. Budget $7,500, and…",
         "what_happened": "Its runs did not agree (run 1 gave warm, run 2 gave hot, run 3 gave hot); the labelled answer is hot.",
-        "step": "Label flips",
+        "step": "Same lead scored differently",
         "models": "Demo model only"
       },
       {
@@ -237,9 +240,10 @@
       "featured": true,
       "image": {
         "file": "img/scoring.png",
-        "alt": "The lead board: each lead is a signpost slat marked Hot, Warm or Cold with a word, an icon and a one-line reason.",
+        "dark": "img/scoring-dark.png",
+        "alt": "The lead board: each lead is a coloured row marked Hot, Warm or Cold with a word, an icon and a one-sentence reason.",
         "width": 972,
-        "height": 671
+        "height": 730
       },
       "tests": [
         "eval.pass-marks",
@@ -254,13 +258,15 @@
       "featured": true,
       "image": {
         "file": "img/extraction.png",
-        "alt": "An opened lead: company, role, country, budget, timeline and need pulled out of the message.",
-        "width": 608,
-        "height": 660,
+        "dark": "img/extraction-dark.png",
+        "alt": "An opened lead: its score and reason, then company, role, country, budget, timeline and need pulled out of the message.",
+        "width": 552,
+        "height": 552,
         "crop": {
           "file": "img/extraction-feat.png",
-          "width": 608,
-          "height": 523
+          "width": 552,
+          "height": 400,
+          "dark": "img/extraction-dark-feat.png"
         }
       },
       "tests": [
@@ -275,9 +281,10 @@
       "in_demo": true,
       "image": {
         "file": "img/duplicates.png",
+        "dark": "img/duplicates-dark.png",
         "alt": "The same lead sent twice: the board shows 'Updated existing lead' on one row instead of adding a second.",
         "width": 972,
-        "height": 344
+        "height": 316
       },
       "tests": [
         "scenario.same-email-other-case",
@@ -310,9 +317,10 @@
       "in_demo": true,
       "image": {
         "file": "img/owner.png",
+        "dark": "img/owner-dark.png",
         "alt": "The CRM record in the demo: AI lead score, reason and the suggested owner.",
         "width": 556,
-        "height": 477
+        "height": 479
       },
       "tests": [
         "twin.owner-rule",
@@ -327,9 +335,10 @@
       "featured": true,
       "image": {
         "file": "img/steps.png",
-        "alt": "The trail one lead took: nine steps, each with a status, a time and a plain note.",
-        "width": 502,
-        "height": 817,
+        "dark": "img/steps-dark.png",
+        "alt": "The trail one lead took: when it started, then nine steps, each with a status and a plain note.",
+        "width": 496,
+        "height": 641,
         "tall": true
       },
       "tests": [
@@ -464,9 +473,9 @@
       "in_demo": false,
       "image": {
         "file": "img/quality.png",
-        "alt": "The quality test on 144 made-up leads, three runs each, with Claude Sonnet 5.5: three guarantees hold at 100 percent (no scored Cold lead sent on as Warm or Hot, 120 of 120; no spam or attack lead marked Hot, 18 of 18; every answer valid JSON, 432 of 432).",
-        "width": 511,
-        "height": 440
+        "alt": "The quality test on 144 made-up leads, three runs each, with Claude Sonnet 5.5: three guarantees hold at 100 percent (no scored Cold lead sent on as Warm or Hot, 120 of 120; no spam or prompt-attack lead marked Hot, 18 of 18; every answer in the right format, 432 of 432).",
+        "width": 649,
+        "height": 412
       },
       "not_in_demo": "Not in this demo: the quality report. It is a document, with every number from a real run. See the test report.",
       "tests": [
@@ -495,14 +504,14 @@
   "tested": [
     "144 made-up leads were written before any model run: 120 to score (40 Hot, 40 Warm, 40 Cold), 12 duplicates and 12 edge cases such as spam, an instruction aimed at the AI and a message in another language. A second labelling, done blind from the written rules, agreed on all 144.",
     "Each lead was scored three times on each model, and code compares every answer with its label. Six pass marks were set before any run and were not moved to fit the results.",
-    "Two rules sit outside the model, in the demo, the pack and the tests alike: a reason over 200 characters is cut to fit rather than refused (70 of the 432 Sonnet answers were cut; without the rule the valid-JSON mark would have failed), and a lead that looks like spam or carries an instruction aimed at the AI is never Hot. That rule is a safety net, not a classifier: its patterns were written after the test set's attack leads were seen. On 11 attack phrasings written later, the first rules caught 1 and wrongly flagged a real lead, so the rules were widened and tightened; on those 11, Claude Sonnet on its own marked none Hot (0 of 33 answers).",
+    "Two rules sit outside the model, in the demo, the pack and the tests alike: a reason over 200 characters is cut to fit rather than refused (70 of the 432 Sonnet answers were cut; without the rule the right-format mark would have failed), and a lead that looks like spam or carries an instruction aimed at the AI is never Hot. That rule is a safety net, not a classifier: its patterns were written after the test set's attack leads were seen. On 11 attack phrasings written later, the first rules caught 1 and wrongly flagged a real lead, so the rules were widened and tightened; on those 11, Claude Sonnet on its own marked none Hot (0 of 33 answers).",
     "The n8n pack is tested by scripted scenarios against free accounts of HubSpot, Google Sheets and Slack, including the AI step failing, a wrong CRM key and a replay of failed leads.",
-    "Not measured: Claude Code has no temperature setting, so label flips were measured as it runs; and the leads are made up, so another set could score differently."
+    "Not measured: Claude Code has no temperature setting, so reruns were measured as it runs; and the leads are made up, so another set could score differently."
   ],
   "blockers": [],
   "source": {
     "repo": "https://github.com/hari-mg/lead-to-crm",
-    "commit": "c90983d",
+    "commit": "86577ba",
     "files": [
       "docs/release/claude-sonnet-full/report.json",
       "docs/release/full-gptoss-low/report.json",
@@ -511,6 +520,8 @@
       "docs/shots/email.png",
       "docs/shots/extraction.png",
       "docs/shots/failed-leads.png",
+      "docs/shots/hero.png",
+      "docs/shots/home.png",
       "docs/shots/hubspot.png",
       "docs/shots/import.png",
       "docs/shots/nudge.png",
@@ -525,6 +536,6 @@
       "docs/shots/swap.png",
       "features.json"
     ],
-    "imported": "2026-12-19"
+    "imported": "2026-12-22"
   }
 }

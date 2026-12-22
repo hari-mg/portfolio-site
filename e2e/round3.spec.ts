@@ -86,7 +86,7 @@ test('home picture: a 16:10 crop of the screenshot, so its words show large; tab
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
     const r = await img.evaluate((i: HTMLImageElement) => ({ ratio: i.naturalWidth / i.naturalHeight, src: i.currentSrc }));
     expect(Math.abs(r.ratio - 1.6), r.src).toBeLessThanOrEqual(0.01);
-    expect(r.src).toMatch(/-home-/);
+    expect(r.src).toMatch(/[-/]home-/); // the import's own crop, or the 16:10 picture the sample made
   }
   const thumbs = await page.locator('.vlist img:visible').evaluateAll((is) => is.map((i) => (i as HTMLImageElement).currentSrc || (i as HTMLImageElement).src));
   for (const t of thumbs) expect(t).not.toMatch(/-home-/);

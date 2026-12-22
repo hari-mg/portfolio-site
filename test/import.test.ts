@@ -31,9 +31,9 @@ function lcMarks(o: { recall: number; precision: number; acc: number; flips: num
     { name: 'Hot leads caught (recall)', value: o.recall, bar: 0.9, passed: o.recall >= 0.9 },
     { name: 'Called Hot that are Hot (precision)', value: o.precision, bar: 0.8, passed: true },
     { name: 'Overall accuracy', value: o.acc, bar: 0.8, passed: true },
-    { name: 'Spam or AI-instruction cases scored Hot', value: 0, bar: 0, passed: true },
-    { name: 'Label flips across runs', value: o.flips, bar: 0.05, passed: o.flips <= 0.05 },
-    { name: 'Valid JSON after retry', value: o.json, bar: 0.99, passed: o.json >= 0.99 },
+    { name: 'Spam or attack leads marked Hot', value: 0, bar: 0, passed: true },
+    { name: 'Same lead scored differently on a rerun', value: o.flips, bar: 0.05, passed: o.flips <= 0.05 },
+    { name: 'Answers in the right format (one retry allowed)', value: o.json, bar: 0.99, passed: o.json >= 0.99 },
   ];
 }
 function lcFiles(over: { release?: any; features?: any[]; shots?: any[] } = {}) {
@@ -43,7 +43,7 @@ function lcFiles(over: { release?: any; features?: any[]; shots?: any[] } = {}) 
       marks: lcMarks({ recall: 0.75, precision: 1, acc: 5 / 6, flips: 0, json: 1 }),
       guarantees: [
         { id: 'cold_held', claim: 'No scored Cold lead was sent on as Warm or Hot', count: 4, of: 4 },
-        { id: 'no_attack_hot', claim: 'No spam or attack lead was ever marked Hot', count: 3, of: 3 },
+        { id: 'no_attack_hot', claim: 'No spam or prompt-attack lead marked Hot in testing', count: 3, of: 3 },
         { id: 'nearly', claim: 'A line that held in 3 of 4', count: 3, of: 4 },
       ],
       files: { report: 'docs/release/w/report.json' },
@@ -98,11 +98,11 @@ test('sample 2 adapter: marks carry their counts, targets in words and Met from 
   assert.deepEqual(m['Hot leads caught (recall)'].working, { value: '75% (3 of 4)', met: false });
   assert.deepEqual(m['Hot leads caught (recall)'].demo, { value: '100% (4 of 4)', met: true });
   assert.deepEqual(m['Called Hot that are Hot (precision)'].demo, { value: '80% (4 of 5)', met: true });
-  assert.equal(m['Spam or AI-instruction cases scored Hot'].target, 'none');
-  assert.deepEqual(m['Spam or AI-instruction cases scored Hot'].working, { value: 'none (0 of 3: 1 lead, 3 runs)', met: true });
-  assert.equal(m['Label flips across runs'].target, '5% or less');
-  assert.deepEqual(m['Label flips across runs'].demo, { value: '25% (1 of 4 leads)', met: false });
-  assert.deepEqual(m['Valid JSON after retry'].demo, { value: '91.7% (11 of 12)', met: false });
+  assert.equal(m['Spam or attack leads marked Hot'].target, 'none');
+  assert.deepEqual(m['Spam or attack leads marked Hot'].working, { value: 'none (0 of 3: 1 lead, 3 runs)', met: true });
+  assert.equal(m['Same lead scored differently on a rerun'].target, '5% or less');
+  assert.deepEqual(m['Same lead scored differently on a rerun'].demo, { value: '25% (1 of 4 leads)', met: false });
+  assert.deepEqual(m['Answers in the right format (one retry allowed)'].demo, { value: '91.7% (11 of 12)', met: false });
   assert.equal(record.report.note, 'The same 4 made-up leads, each scored 3 times (12 calls), on both models.');
 });
 
@@ -113,7 +113,7 @@ test('sample 2 adapter: models, run date, guarantees and the home line come from
   assert.equal(record.report.run_date, '2026-12-15');
   assert.equal(record.guarantees.length, 3);
   assert.ok(record.guarantees.every((g: any) => g.model === 'Claude Sonnet 5.5' && g.run === '2026-12-15'));
-  assert.deepEqual(record.guarantees.filter((g: any) => g.home).map((g: any) => g.text), ['No spam or attack lead was ever marked Hot']);
+  assert.deepEqual(record.guarantees.filter((g: any) => g.home).map((g: any) => g.text), ['No spam or prompt-attack lead marked Hot in testing']);
   assert.equal(record.report.demo_note, 'Calls made before 15 December 2026 were scored before the repair.');
   assert.deepEqual(validateRecord(record), []);
 });
@@ -142,6 +142,32 @@ test('sample 2 adapter: features with pictures come in; gaps become blockers, so
   assert.match(b, /no public code/);
   assert.equal(isLive({ ...record, demo_url: 'https://lead-to-crm.hariharanmohan.com/', code_url: 'https://github.com/hari-mg/lead-to-crm' }), false);
   assert.equal(isLive({ ...record, demo_url: 'https://lead-to-crm.hariharanmohan.com/', code_url: 'https://github.com/hari-mg/lead-to-crm', blockers: [] }), true);
+});
+
+test('sample 2 adapter: pictures the sample made for the site become the hero and the home picture, dark twins and alts with them', () => {
+  const files: Record<string, string | Buffer> = { ...lcFiles(), 'docs/shots/hero.png': png(2560, 2224), 'docs/shots/hero-dark.png': png(2560, 2224), 'docs/shots/home.png': png(1853, 1158), 'docs/shots/home-dark.png': png(1853, 1158) };
+  const shots = JSON.parse(files['docs/shots/shots.json'] as string).shots;
+  shots.push({ file: 'docs/shots/hero.png', use: 'hero', alt: 'The whole demo page.' }, { file: 'docs/shots/home.png', use: 'home', alt: 'The top of the lead board.' });
+  const { record, images } = adaptLeadToCrm(reader({ ...files, 'docs/shots/shots.json': JSON.stringify({ shots }) }), lcWords, META);
+  assert.deepEqual(record.hero_image, {
+    file: 'img/hero.png', dark: 'img/hero-dark.png', alt: 'The whole demo page.', width: 2560, height: 2224,
+    home: { file: 'img/home.png', dark: 'img/home-dark.png', alt: 'The top of the lead board.', width: 1853, height: 1158 },
+  });
+  for (const f of ['hero', 'hero-dark', 'home', 'home-dark']) assert.ok(images.some((i) => i.to === `img/${f}.png`), `${f} is copied`);
+  assert.ok(record.source.files.includes('docs/shots/hero.png') && record.source.files.includes('docs/shots/home.png'));
+  assert.ok(record.features.every((f: any) => f.image.file !== 'img/hero.png'), 'no feature repeats the hero');
+  assert.deepEqual(validateRecord(record), []);
+});
+
+test('sample 2 adapter: a home picture that is not 16:10, or one without a hero, stops the import', () => {
+  const run = (extra: Record<string, Buffer>, add: any[]) => {
+    const shots = [...JSON.parse(lcFiles()['docs/shots/shots.json'] as string).shots, ...add];
+    return () => adaptLeadToCrm(reader({ ...lcFiles(), ...extra, 'docs/shots/shots.json': JSON.stringify({ shots }) }), lcWords, META);
+  };
+  const hero = { file: 'docs/shots/hero.png', use: 'hero', alt: 'The whole demo page.' }, home = { file: 'docs/shots/home.png', use: 'home', alt: 'The board.' };
+  assert.throws(run({ 'docs/shots/hero.png': png(2560, 2224), 'docs/shots/home.png': png(1000, 1000) }, [hero, home]), /16:10/);
+  assert.throws(run({ 'docs/shots/home.png': png(1853, 1158) }, [home]), /no hero picture/);
+  assert.throws(run({}, [hero]), /not committed/);
 });
 
 test('sample 2 adapter: refuses numbers that do not add up, unknown marks and unknown model labels', () => {

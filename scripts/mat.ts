@@ -105,18 +105,20 @@ export async function cropAt(png: Buffer, y: number): Promise<{ png: Buffer; wid
   return { png: out, width: w, height: cut + m };
 }
 
-/** Pictures shaped like a phone show narrow; strips four times as wide as tall take a full row (DESIGN.md change 10). */
+/** Pictures clearly taller than wide (a phone, a list of steps) show narrow and whole; strips four times as wide as tall take a full row (DESIGN.md change 10). */
 export function shapeOf(width: number, height: number): { tall?: true; wide?: true } {
-  return { ...(height / width > 1.3 ? { tall: true as const } : {}), ...(width / height >= 4 ? { wide: true as const } : {}) };
+  return { ...(height / width > 1.15 ? { tall: true as const } : {}), ...(width / height >= 4 ? { wide: true as const } : {}) };
 }
 
 const hex = (s: string): RGB => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(s); if (!m) throw new Error(`not a colour: ${s}`); return [1, 2, 3].map((i) => parseInt(m[i], 16)) as RGB; };
 
 /** Mats every PNG of an imported record in place: `files` maps each record path (img/name.png) to its bytes. Sets each
  * picture's new width and height, and gives the hero a 16:10 home crop. `edges` names an edge colour for a
- * picture whose corner is not its page (content/words/<slug>.json, "mat_edge"). */
+ * picture whose corner is not its page (content/words/<slug>.json, "mat_edge"). A hero that comes with its own home
+ * picture was made for the site by the sample (a whole app page, margins included), so both stay as they are. */
 export async function matRecord(record: any, files: Map<string, Buffer>, edges: Record<string, string> = {}, crops: Record<string, number> = {}, cuts: Record<string, number> = {}): Promise<void> {
-  const images = [record.hero_image, ...record.features.map((f: any) => f.image)].filter((i: any) => i && /\.png$/.test(i.file));
+  const own = !!record.hero_image?.home;
+  const images = [own ? undefined : record.hero_image, ...record.features.map((f: any) => f.image)].filter((i: any) => i && /\.png$/.test(i.file));
   const done = new Set<string>();
   for (const img of images) {
     if (done.has(img.file)) continue;
@@ -156,6 +158,7 @@ export async function matRecord(record: any, files: Map<string, Buffer>, edges: 
     }
     f.image = { ...img, crop };
   }
+  if (own) return;
   // The hero may be the same picture object as a feature's: the home crop goes on the hero's own copy.
   const hero = record.hero_image = record.hero_image && { ...record.hero_image };
   if (hero && /\.png$/.test(hero.file)) {

@@ -36,14 +36,14 @@ eleventyComputed:
 <div class="viewer">
 <div class="vlist" role="tablist" aria-label="{{ S.countWord }} sample{{ S.plural }}" aria-orientation="vertical">
 {%- for s in S.listed %}
-<button type="button" role="tab" id="tab-{{ s.slug }}" aria-controls="sample-{{ s.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}"><span class="th" aria-hidden="true">{{ pic(s.slug, s.hero_image, alt=false, sizes='160px') }}</span><span class="tt"><span class="no">Sample {{ s.number }}</span><span class="nm">{{ s.title | nw | safe }}</span>{% if s.home %}<span class="tg">{{ s.home.text }}</span>{% endif %}</span></button>
+<button type="button" role="tab" id="tab-{{ s.slug }}" aria-controls="sample-{{ s.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}"><span class="th" aria-hidden="true">{% set hi = s.hero_image %}{{ pic(s.slug, ({ file: hi.home.file, dark: hi.home.dark, width: hi.home.width, height: hi.home.height } if hi.home and hi.home.alt else hi), alt=false, sizes='160px') }}</span><span class="tt"><span class="no">Sample {{ s.number }}</span><span class="nm">{{ s.title | nw | safe }}</span>{% if s.home %}<span class="tg">{{ s.home.text }}</span>{% endif %}</span></button>
 {%- endfor %}
 </div>
 <div class="stage">
 {%- for s in S.listed %}
 {#- The panel reads in the order it shows: title, links, the picture (the hero's 16:10 home crop when the import made
     one), the In, Build, Out steps, the line and the ticked line. #}
-{%- set h = s.hero_image %}{% set shown = ({ file: h.home.file, dark: h.home.dark, alt: h.alt, width: h.home.width, height: h.home.height } if h.home else h) %}
+{%- set h = s.hero_image %}{% set shown = ({ file: h.home.file, dark: h.home.dark, alt: h.home.alt or h.alt, width: h.home.width, height: h.home.height } if h.home else h) %}
 <section class="vp{% if loop.first %} on{% endif %}" id="sample-{{ s.slug }}" data-tab="tab-{{ s.slug }}">
 <div class="vh2"><p class="no">Sample {{ s.number }}</p><h3><a href="/samples/{{ s.slug }}/"><span>{{ s.title | nw | safe }}</span></a></h3></div>
 <p class="lk">{% if s.demo_url %}<a class="link" href="{{ s.demo_url }}">Try the demo</a>{% endif %}<a class="link" href="/samples/{{ s.slug }}/">Case study</a></p>

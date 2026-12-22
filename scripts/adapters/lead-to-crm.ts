@@ -11,9 +11,9 @@ const MARKS: Record<string, { better: 'higher' | 'lower'; of: (c: Counts) => num
   'Hot leads caught (recall)': { better: 'higher', of: (c) => c.hotLabelled },
   'Called Hot that are Hot (precision)': { better: 'higher', of: (c) => c.hotCalled },
   'Overall accuracy': { better: 'higher', of: (c) => c.scored },
-  'Spam or AI-instruction cases scored Hot': { better: 'lower', of: (c) => c.attackCases, isCount: true },
-  'Label flips across runs': { better: 'lower', of: (c) => c.leads, unit: ' leads' },
-  'Valid JSON after retry': { better: 'higher', of: (c) => c.calls },
+  'Spam or attack leads marked Hot': { better: 'lower', of: (c) => c.attackCases, isCount: true },
+  'Same lead scored differently on a rerun': { better: 'lower', of: (c) => c.leads, unit: ' leads' },
+  'Answers in the right format (one retry allowed)': { better: 'higher', of: (c) => c.calls },
 };
 
 /** "Claude Sonnet 5.5 (through Claude Code)" or "gpt-oss-20b on Cloudflare Workers AI" to a name and a detail. */
@@ -137,7 +137,23 @@ export function adaptLeadToCrm(read: Read, words: any, meta: Meta): Imported {
     out.tests = f.tests;
     features.push(out);
   }
-  const hero = features.find((f) => f.id === words.hero?.feature)?.image;
+  // Pictures the sample made for the site (`use` in shots.json): the case study's hero, shown by no feature, and the
+  // 16:10 picture of the home viewer. Without them the hero is the picture of the feature the words file names.
+  const made = (use: string) => {
+    const s = shots.find((x) => x.use === use);
+    if (!s) return undefined;
+    const img = picture(read, s.file, s.alt, images);
+    if (!img) throw new Error(`the ${use} picture ${s.file} is not committed in the sample's repo`);
+    files.push(s.file);
+    return img;
+  };
+  const siteHero = made('hero'), siteHome = made('home');
+  if (siteHome) {
+    if (!siteHero) throw new Error('the sample has a home picture but no hero picture');
+    if (Math.abs(siteHome.width / siteHome.height - 1.6) > 0.01) throw new Error(`the home picture is ${siteHome.width} by ${siteHome.height}, not 16:10`);
+    siteHero.home = siteHome;
+  }
+  const hero = siteHero ?? features.find((f) => f.id === words.hero?.feature)?.image;
   if (!hero) throw new Error(`the hero picture names feature "${words.hero?.feature}", which has no picture`);
 
   return { record: assemble(wordsPart(words), { hero, guarantees, report, features, words, blockers, meta, files }), images };
