@@ -230,6 +230,9 @@ test('sample 1 page: both models named, every mark in words, the misses and its 
   await expect(table).toContainText('96% (24 of 25)');
   await expect(table).toContainText('84% (21 of 25)');
   await expect(table).toContainText('Live demo only');
+  await expect(table).toContainText('US$0.00025');
+  await expect(table).toContainText('US$0.00055 or less');
+  await expect(table).not.toContainText(/Neuron|Median|percentile/);
   const rec = JSON.parse(readFileSync('content/samples/doc-qa/sample.json', 'utf8'));
   expect(rec.report.misses.length).toBe(5);
   await expect(page.locator('.misses2 li')).toHaveCount(5);

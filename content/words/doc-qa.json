@@ -1,5 +1,5 @@
 {
-  "_note": "The site's words for sample 1 (SPEC.md section 5). Facts come from the sample's own files: title, line, lede, flow and problem from its case study (doc-qa/docs/case-study.md) and the site mockup (v-viewer/sample.html); the tested lines from the case study's 'How I know it works'; alt texts written here from each committed picture, each with that picture's fingerprint (the import flags an alt whose picture has since changed). Add demo_url and code_url only once each is live. Model names from the release run's ledger (docs/release/claude-sonnet-v3/ledger.json records each answer's model as claude-code:claude-sonnet-5-5) and the demo's own names (public/app.js); report_note and the guarantee from docs/release/release-report.json; the first tested line from docs/what-broke.md (the held-back set was scored four times). demo_url and code_url added 2026-12-18 (public code hari-mg/doc-qa-sample, from sample 1's session). mat_edge, feature_crop and picture_cut (design round 3, 2026-12-19): the margin colour for pictures whose corner is not their page, the row where a tall feature picture is cut to its key part, and the row where a screenshot that ends part-way through a line is shortened, all picked here by eye from the pictures.",
+  "_note": "The site's words for sample 1 (SPEC.md section 5). Facts come from the sample's own files: title, line, lede, flow and problem from its case study as it stood at commit 333d6bc (doc-qa/docs/case-study.md, removed on 2026-12-22 when this site's page became the only case study) and the site mockup (v-viewer/sample.html); the tested lines from that case study's 'How I know it works', the browser line checked again at 84b59bf (playwright.config.ts, e2e/helpers.ts). Model names from the release run's ledger (docs/release/claude-sonnet-v3/ledger.json records each answer's model as claude-code:claude-sonnet-5-5) and the demo's own names (public/app.js); report_note and the guarantee from docs/release/release-report.json, its cost line from config/prices.json; the first tested line from docs/what-broke.md (the held-back set was scored four times). demo_url and code_url added 2026-12-18 (public code hari-mg/doc-qa-sample, from sample 1's session). Alt texts, the hero and the home picture come from the sample (docs/shots/shots.json); hero.feature is the fallback. The hand-picked margin colours and cuts of round 3 went when the sample retook its pictures (2026-12-22); open_end: the page panel carries on below its picture, so it keeps no margin at the bottom.",
   "slug": "doc-qa",
   "number": 1,
   "title": "Document Q&A that shows its page",
@@ -33,74 +33,12 @@
   },
   "guarantees": [
     {
-      "mark": "Out-of-scope, misuse and hand-off questions not answered",
+      "mark": "Off-topic, misuse and “talk to a person” questions not answered",
       "text": "Off-topic and misuse questions declined; hand-offs sent to a person",
       "home": true
     }
   ],
-  "report_note": "The same {questions} held-back made-up questions, each asked {runs} times on both models; a question counts as passed only when every run passes. Seven pass marks were set before any run.",
-  "alts": {
-    "page-citations": {
-      "text": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
-      "picture": "46ea50a9a592c74c"
-    },
-    "verified-quotes": {
-      "text": "Six source cards from the warranty policy, each marked In force, with its page number and its exact quoted words highlighted.",
-      "picture": "41bcd465b35ac8fd"
-    },
-    "honest-refusal": {
-      "text": "A question about a seniors' discount: the documents don't cover this, with the offer to talk to a person.",
-      "picture": "a1989a7c92dad894"
-    },
-    "hand-off": {
-      "text": "A request to talk to a person: the assistant passes it to the support team, and the demo says nothing is sent.",
-      "picture": "9d2500d4665187eb"
-    },
-    "hand-off-delivery": {
-      "text": "A test receiver showing a hand-off posted as JSON, with its reason and time.",
-      "picture": "5b0ff8b697372edf"
-    },
-    "own-documents": {
-      "text": "The index command run over the documents folder, listing the pages and chunks of each of the 14 documents.",
-      "picture": "7e3d8c54115698e4"
-    },
-    "page-view": {
-      "text": "The page viewer open on page 1 of the warranty policy, with the quoted row of its table highlighted.",
-      "picture": "85038cb7bc609242"
-    },
-    "test-report": {
-      "text": "The test report for Claude Sonnet 5.5's release run: each pass mark, the result and the bar, with 24 of 25 answerable questions and 15 of 15 others handled correctly.",
-      "picture": "202cede09a1f4322"
-    },
-    "harness-your-system": {
-      "text": "Code: the settings that point the same test harness at another system's address and answer fields.",
-      "picture": "6a3ce119b605bf12"
-    },
-    "swap-model": {
-      "text": "Code: the model interface every call goes through, so a different model is a change of settings.",
-      "picture": "20e68b8f3a336be5"
-    },
-    "cost-caps": {
-      "text": "The ask screen once today's five live questions are used: when they reset, and the examples still working.",
-      "picture": "58ee85cbe868270b"
-    },
-    "standby-model": {
-      "text": "The demo running on its standby model, with a banner that says so.",
-      "picture": "0e0715250a458013"
-    },
-    "daily-check": {
-      "text": "Code: the daily check's schedule, set to an odd minute.",
-      "picture": "39b6ddeb08227bd1"
-    },
-    "privacy": {
-      "text": "The Staff inbox showing only this browser's own hand-offs, deleted after 30 days.",
-      "picture": "06d59adddd63b704"
-    },
-    "accessible-phone": {
-      "text": "The warranty answer on a phone screen, with its numbered sources and the question box below.",
-      "picture": "a3e749a583db27d5"
-    }
-  },
+  "report_note": "The same {questions} held-back made-up questions, each asked {runs} times on both models; a question counts as passed only when every run passes. Seven pass marks were set before any run. Cost is at Cloudflare’s paid rate.",
   "problem": "A team that puts its own documents behind a chat box has one risk that matters: an answer that sounds right and is not. The usual fix is to ask people to trust the tool. This sample takes the opposite route: every answer carries a quote from a named page, code checks that the quote is really on that page, and anything that cannot be checked is not shown.",
   "tested": [
     "80 test questions were written before the answering code: 40 to tune on and 40 held back to score each release, including questions the documents cannot answer, questions that need a person, and attempts to misuse it. The held-back cases were edited twice after results were seen (six corrections after the first run, then one matching rule for forms like “a 90-day warranty”) and left alone after that; Claude Sonnet 5.5 was scored on them four times. The public code lists every run and edit (docs/what-broke.md).",
@@ -109,16 +47,7 @@
     "The quote check proves the quoted words are on the cited page, not that the answer says what the quote says; the test questions score that."
   ],
   "try_note": "The demo answers questions about Brightnook’s 14 made-up documents with Gemma 4 26B, a free model on Cloudflare Workers AI, with a daily cap. The scores above are Claude Sonnet 5.5’s, with this model’s beside them.",
-  "mat_edge": {
-    "img/limits.png": "#FFFFFF",
-    "img/limits-dark.png": "#1B1813",
-    "img/page-view.png": "#FFF1B0",
-    "img/page-view-dark.png": "#2A261F"
-  },
-  "feature_crop": {
-    "img/citations.png": 925
-  },
-  "picture_cut": {
-    "img/test-report.png": 765
-  }
+  "open_end": [
+    "img/page-view.png"
+  ]
 }

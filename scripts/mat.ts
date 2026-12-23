@@ -52,6 +52,20 @@ export async function matPair(light: Buffer, dark?: Buffer, edge?: { light?: RGB
   return [await padTo(a, w, h), await padTo(b, w, h)];
 }
 
+/** Takes the margin off under a picture of something that carries on below its cut (a page panel, say), so its side
+ * lines run to the edge and do not stop in mid-air. Both themes come out the same size. */
+async function openEnd(a: Matted, b?: Matted): Promise<[Matted, Matted | undefined]> {
+  const last = async (p: Matted) => {
+    const { data } = await sharp(p.png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const blank = (y: number) => { for (let x = 0; x < p.width; x++) { const i = (y * p.width + x) * 3; if (Math.abs(data[i] - p.bg[0]) + Math.abs(data[i + 1] - p.bg[1]) + Math.abs(data[i + 2] - p.bg[2]) > 14) return false; } return true; };
+    let h = p.height; while (h > 1 && blank(h - 1)) h--;
+    return h;
+  };
+  const h = Math.min(await last(a), b ? await last(b) : Infinity);
+  const cut = async (p: Matted): Promise<Matted> => ({ ...p, height: h, png: await sharp(p.png).extract({ left: 0, top: 0, width: p.width, height: h }).png({ compressionLevel: 9 }).toBuffer() });
+  return [await cut(a), b && await cut(b)];
+}
+
 /** The top 16:10 of a matted screenshot, cut in a gap between lines and filled back to 16:10 with its edge colour.
  * Prefers a wide gap (between blocks) in the lower 40% of the crop, so a heading is not left alone at the bottom. */
 export async function homeCrop(png: Buffer): Promise<{ png: Buffer; width: number; height: number }> {
@@ -114,9 +128,11 @@ const hex = (s: string): RGB => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-
 
 /** Mats every PNG of an imported record in place: `files` maps each record path (img/name.png) to its bytes. Sets each
  * picture's new width and height, and gives the hero a 16:10 home crop. `edges` names an edge colour for a
- * picture whose corner is not its page (content/words/<slug>.json, "mat_edge"). A hero that comes with its own home
+ * picture whose corner is not its page (content/words/<slug>.json, "mat_edge"); `open` lists pictures that keep no margin
+ * at the bottom, because what they show carries on below ("open_end"). A hero that comes with its own home
  * picture was made for the site by the sample (a whole app page, margins included), so both stay as they are. */
-export async function matRecord(record: any, files: Map<string, Buffer>, edges: Record<string, string> = {}, crops: Record<string, number> = {}, cuts: Record<string, number> = {}): Promise<void> {
+export async function matRecord(record: any, files: Map<string, Buffer>, edges: Record<string, string> = {}, crops: Record<string, number> = {}, cuts: Record<string, number> = {}, open: string[] = []): Promise<void> {
+  for (const f of open) if (!files.has(f)) throw new Error(`open_end names ${f}, which the record does not have`);
   const own = !!record.hero_image?.home;
   const images = [own ? undefined : record.hero_image, ...record.features.map((f: any) => f.image)].filter((i: any) => i && /\.png$/.test(i.file));
   const done = new Set<string>();
@@ -124,7 +140,8 @@ export async function matRecord(record: any, files: Map<string, Buffer>, edges: 
     if (done.has(img.file)) continue;
     done.add(img.file);
     const edge = { light: edges[img.file] ? hex(edges[img.file]) : undefined, dark: img.dark && edges[img.dark] ? hex(edges[img.dark]) : undefined };
-    const [a, b] = await matPair(files.get(img.file)!, img.dark ? files.get(img.dark) : undefined, edge);
+    let [a, b] = await matPair(files.get(img.file)!, img.dark ? files.get(img.dark) : undefined, edge);
+    if (open.includes(img.file)) [a, b] = await openEnd(a, b);
     files.set(img.file, a.png);
     if (b) files.set(img.dark, b.png);
     // A source screenshot that ends part-way through a line or card ("picture_cut", a row of the matted light picture;

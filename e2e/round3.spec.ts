@@ -254,7 +254,8 @@ test('case study: feature pictures are capped, wide ones at 480 px tall and phon
 
 test('case study: a tall feature picture shows its key part, cut by hand at import between lines, not cut by the browser; its link opens the whole picture', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const [slug, id] of [['doc-qa', 'page-citations'], ['lead-to-crm', 'extraction']]) {
+  // Sample 1's retaken pictures fit their rows whole (2026-12-22), so only sample 2 has a cut picture.
+  for (const [slug, id] of [['lead-to-crm', 'extraction']]) {
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     await eager(page);
     const row = page.locator(`.feat[data-feature="${id}"]`);

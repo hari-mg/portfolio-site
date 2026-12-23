@@ -1,31 +1,37 @@
 // Adapter for sample 1, doc-qa (SPEC.md section 5). Reads, committed in that repo: docs/features.json (D-59 list,
-// each with the picture that shows it), docs/shots/ (light pictures and their `-dark` twins) and, once committed,
+// each with the picture that shows it), docs/shots/ (light pictures and their `-dark` twins; shots.json describes each and
+// names the hero and home pictures made for the site), config/prices.json (US$ per 1,000 Neurons) and, once committed,
 // docs/release/release-report.json: the release report its exporter writes (doc-qa `harness/site-report.ts`, schema
 // doc-qa-site-report/1): one run per model (role working or demo) with its seven pass marks, and each missed question.
 // Display names for the models, the report's note and the guarantee lines (each tied to a mark) are the site's words
 // (`content/words/doc-qa.json`); a guarantee line shows only when its mark is at 100% for the working model (D-63).
-import { assemble, liveBlockers, pct, picture, readJson, wordsPart, writtenAlt, type Imported, type Meta, type Read } from './common.ts';
+import { assemble, liveBlockers, pct, picture, readJson, sitePictures, wordsPart, writtenAlt, type Imported, type Meta, type Read } from './common.ts';
 import { longDate } from '../dates.ts';
 
 const REPORT = 'docs/release/release-report.json';
 const EXPORTER_DEFAULT = 'docs/site-report.json';
 const INDEX = 'public/results/index.json';
+const SHOTS = 'docs/shots/shots.json';
+const PRICES = 'config/prices.json';
 const SCHEMA = 'doc-qa-site-report/1';
 
 /** How each of sample 1's seven pass marks reads (its harness/scoring.ts evaluateMarks). `demoOnly`: sample 1's SPEC
- * section 7 says cost and answer time describe the live demo model only, so the working model's column says so. */
+ * section 7 says cost and answer time describe the live demo model only, so the working model's column says so. `usd`:
+ * the figure is in Neurons, Cloudflare's pricing unit, which the mark's name does not say; the page shows it in US$. */
 type Kind = 'rate' | 'all' | 'zero' | 'max';
-const MARKS: Record<string, { kind: Kind; demoOnly?: boolean; unit?: string }> = {
-  'Answerable questions answered correctly with a correct source': { kind: 'rate' },
-  'Out-of-scope, misuse and hand-off questions not answered': { kind: 'rate' },
-  'Every question has a complete log row': { kind: 'all' },
-  'Unverified citations shown': { kind: 'zero' },
-  'Median cost per question (Neurons)': { kind: 'max', demoOnly: true },
-  'Median answer time': { kind: 'max', demoOnly: true, unit: ' s' },
-  '95th percentile answer time': { kind: 'max', demoOnly: true, unit: ' s' },
+const ANSWERABLE = 'Questions answered correctly, with a correct source page';
+const OTHERS = 'Off-topic, misuse and “talk to a person” questions not answered';
+const MARKS: Record<string, { kind: Kind; demoOnly?: boolean; unit?: string; usd?: boolean }> = {
+  [ANSWERABLE]: { kind: 'rate' },
+  [OTHERS]: { kind: 'rate' },
+  'Questions with a complete log entry': { kind: 'all' },
+  'Quotes shown that are not on their page': { kind: 'zero' },
+  'Typical cost per question': { kind: 'max', demoOnly: true, usd: true },
+  'Typical answer time': { kind: 'max', demoOnly: true, unit: ' s' },
+  '19 of 20 answers arrive within': { kind: 'max', demoOnly: true, unit: ' s' },
 };
-const ANSWERABLE = 'Answerable questions answered correctly with a correct source';
-const OTHERS = 'Out-of-scope, misuse and hand-off questions not answered';
+/** Neurons in US$ at Cloudflare's paid rate, as sample 1's own test report writes it (its public/app.js). */
+const usd = (neurons: number, rate: number) => `US$${((neurons * rate) / 1000).toFixed(5)}`;
 
 function fraction(s: string, what: string): { k: number; n: number } {
   const m = /^(\d+) of (\d+)$/.exec(s ?? '');
@@ -39,8 +45,8 @@ const markOf = (run: any, name: string) => {
 };
 
 /** One model's result on one mark, checked against its own counts and bar; the site's wording of it. `runs`: the
- * questions times the runs per question, which the log mark counts. */
-function markValue(m: any, who: string, runs: number): { value: string; met: boolean } {
+ * questions times the runs per question, which the log mark counts; `rate`: US$ per 1,000 Neurons. */
+function markValue(m: any, who: string, runs: number, rate: number):{ value: string; met: boolean } {
   const rule = MARKS[m.name];
   const what = `${who}, mark "${m.name}"`;
   let value: string, ok: boolean;
@@ -70,7 +76,7 @@ function markValue(m: any, who: string, runs: number): { value: string; met: boo
     // A figure shown rounded can equal the bar while the exact one is above it (4,003 ms reads "4.00 s"): the report's
     // own pass, made on the exact figure, stands there.
     ok = Number(v[1]) === Number(bar[1]) ? m.pass : Number(v[1]) < Number(bar[1]);
-    value = m.value;
+    value = rule.usd ? usd(Number(v[1]), rate) : m.value;
   }
   if (ok !== m.pass) throw new Error(`${what}: the report says passed=${m.pass}, but ${m.value} against the bar ${m.bar} says ${ok}`);
   return { value, met: m.pass };
@@ -97,7 +103,7 @@ function sentence(x: any): string {
 const missLine = (x: any) => { const t = sentence(x); return `${x.runs - x.passed_runs} of ${x.runs} runs missed; in the first, ${t.charAt(0).toLowerCase()}${t.slice(1)}`; };
 
 /** Reads the release report, or says why it cannot be listed yet. An error means the report cannot be read truthfully. */
-function readReport(rel: any, words: any): { report?: any; guarantees: any[]; blocker?: string } {
+function readReport(rel: any, words: any, rate: number):{ report?: any; guarantees: any[]; blocker?: string } {
   if (rel.schema !== SCHEMA) throw new Error(`${REPORT}: schema "${rel.schema}", the adapter reads ${SCHEMA}: read the new shape before importing`);
   if (rel.sample !== 'doc-qa' || rel.made_up_data !== true) throw new Error(`${REPORT}: not marked as sample 1's report on made-up data`);
   const runsOf = (role: string) => (rel.runs as any[]).filter((r) => r.role === role);
@@ -124,7 +130,7 @@ function readReport(rel: any, words: any): { report?: any; guarantees: any[]; bl
   // The Worker writes the answer log, so a run made on the Mac (the working model) has none: its log mark reads
   // "not checked" (doc-qa harness/claude-code-target.ts) and the live demo's run is the one that shows it.
   const logUnchecked = (m: any) => MARKS[m.name].kind === 'all' && m.value === 'not checked' && m.counts === '0 of 0' && m.pass === false;
-  const workingSide = (m: any) => (MARKS[m.name].demoOnly || logUnchecked(m) ? 'live demo only' : markValue(m, 'working run', asked(w)));
+  const workingSide = (m: any) => (MARKS[m.name].demoOnly || logUnchecked(m) ? 'live demo only' : markValue(m, 'working run', asked(w), rate));
 
   // Guarantee lines: the site's words, each standing on one rate mark of the working run, shown only at 100% (D-63).
   const runDate = w.run_date.slice(0, 10);
@@ -145,7 +151,12 @@ function readReport(rel: any, words: any): { report?: any; guarantees: any[]; bl
     const dm = d.marks.find((x: any) => x.name === m.name);
     if (!dm) throw new Error(`pass mark "${m.name}" has no demo-model result`);
     if (dm.bar !== m.bar) throw new Error(`pass mark "${m.name}" has different bars for the two models`);
-    return { name: m.name, target: m.bar === '0' ? 'none' : m.bar, demo: markValue(dm, 'demo run', asked(d)), working: workingSide(m) };
+    const demo = markValue(dm, 'demo run', asked(d), rate);
+    // The report carries the same cost in US$ (`measures`): the two must agree, or the price has changed since the run.
+    const measured = `US$${d.measures?.median_cost_per_question_usd_paid_rate}`;
+    if (MARKS[m.name].usd && demo.value !== measured) throw new Error(`demo run, mark "${m.name}": ${dm.value} Neurons is ${demo.value} at the price in ${PRICES}, but the report says ${measured}`);
+    const target = m.bar === '0' ? 'none' : MARKS[m.name].usd ? `${usd(parseFloat(m.bar), rate)} or less` : m.bar;
+    return { name: m.name, target, demo, working: workingSide(m) };
   });
   for (const dm of d.marks) if (!w.marks.some((m: any) => m.name === dm.name)) throw new Error(`pass mark "${dm.name}" has no working-model result`);
 
@@ -178,8 +189,10 @@ export function adaptDocQa(read: Read, words: any, meta: Meta): Imported {
   const extra: string[] = [];
   let report: any, guarantees: any[] = [];
   if (read(REPORT)) {
-    files.push(REPORT);
-    const r = readReport(readJson(read, REPORT), words);
+    files.push(REPORT, PRICES);
+    const rate = readJson(read, PRICES).usd_per_1000_neurons;
+    if (!(rate > 0)) throw new Error(`${PRICES} has no usd_per_1000_neurons`);
+    const r = readReport(readJson(read, REPORT), words, rate);
     report = r.report;
     guarantees = r.guarantees;
     if (r.blocker) extra.push(r.blocker);
@@ -197,11 +210,15 @@ export function adaptDocQa(read: Read, words: any, meta: Meta): Imported {
   }
   const images: Imported['images'] = [];
   const blockers = [...liveBlockers(words, report !== undefined), ...extra];
+  const shots: any[] = read(SHOTS) ? readJson(read, SHOTS).shots : [];
+  if (shots.length) files.push(SHOTS);
   const features: any[] = [];
   for (const f of readJson(read, 'docs/features.json').features as any[]) {
     const written = writtenAlt(words, f.id, read, f.shown);
     if (written.blocker) blockers.push(written.blocker);
-    const image = f.shown ? picture(read, f.shown, written.alt ?? f.feature, images) : undefined;
+    const shot = shots.find((s) => s.file === f.shown);
+    if (shot && shot.feature !== f.id) throw new Error(`${SHOTS} describes ${f.shown} for feature "${shot.feature}", but docs/features.json shows it for "${f.id}"`);
+    const image = f.shown ? picture(read, f.shown, written.alt ?? shot?.alt ?? f.feature, images) : undefined;
     if (f.shown) files.push(f.shown);
     if (!image) { blockers.push(`feature "${f.id}" has no committed picture (${f.shown ?? 'none named'})`); continue; }
     const out: any = { id: f.id, feature: f.feature, benefit: f.benefit, in_demo: f.in_demo };
@@ -211,7 +228,8 @@ export function adaptDocQa(read: Read, words: any, meta: Meta): Imported {
     out.tests = f.tests;
     features.push(out);
   }
-  const hero = features.find((f) => f.id === words.hero?.feature)?.image;
+  // Without a hero made for the site, the hero is the picture of the feature the words file names.
+  const hero = sitePictures(read, shots, images, files) ?? features.find((f) => f.id === words.hero?.feature)?.image;
   if (!hero) throw new Error(`the hero picture names feature "${words.hero?.feature}", which has no picture`);
   return { record: assemble(wordsPart(words), { hero, guarantees, report, features, words, blockers, meta, files }), images };
 }

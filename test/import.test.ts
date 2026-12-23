@@ -261,6 +261,27 @@ test('sample 1 adapter: features, dark twins and alt text; no release report mea
   assert.equal(isLive(record), false);
 });
 
+test('sample 1 adapter: its own hero, home picture and picture descriptions (docs/shots/shots.json) are used', () => {
+  const shots = [
+    { file: 'docs/shots/hero.png', use: 'hero', alt: 'An answer beside its page.' }, { file: 'docs/shots/home.png', use: 'home', alt: 'One answer with two quotes.' },
+    { file: 'docs/shots/citations.png', feature: 'page-citations', alt: 'Six numbered marks beside six quotes.' }, { file: 'docs/shots/phone.png', feature: 'phone', alt: 'The demo on a phone.' },
+  ];
+  const files = { ...dqFiles, 'docs/shots/hero.png': png(2880, 1728), 'docs/shots/hero-dark.png': png(2880, 1728), 'docs/shots/home.png': png(1584, 990), 'docs/shots/home-dark.png': png(1584, 990), 'docs/shots/shots.json': JSON.stringify({ shots }) };
+  const { record, images } = adaptDocQa(reader(files), { ...dqWords, alts: undefined }, META);
+  assert.deepEqual(record.hero_image, {
+    file: 'img/hero.png', dark: 'img/hero-dark.png', alt: 'An answer beside its page.', width: 2880, height: 1728,
+    home: { file: 'img/home.png', dark: 'img/home-dark.png', alt: 'One answer with two quotes.', width: 1584, height: 990 },
+  });
+  for (const f of ['hero', 'hero-dark', 'home', 'home-dark']) assert.ok(images.some((i) => i.to === `img/${f}.png`), `${f} is copied`);
+  assert.equal(record.features[0].image.alt, 'Six numbered marks beside six quotes.');
+  assert.equal(record.features[1].image.alt, 'The demo on a phone.');
+  assert.ok(['hero.png', 'home.png', 'shots.json'].every((f) => record.source.files.includes(`docs/shots/${f}`)));
+  assert.deepEqual(validateRecord(record), []);
+  // A description belongs to one picture of one feature.
+  const swapped = shots.map((x) => (x.feature === 'phone' ? { ...x, feature: 'own-documents' } : x));
+  assert.throws(() => adaptDocQa(reader({ ...files, 'docs/shots/shots.json': JSON.stringify({ shots: swapped }) }), dqWords, META), /phone\.png.*own-documents/);
+});
+
 test('sample 1 adapter: a published release run with no committed report stops the import', () => {
   // Sample 1 publishes runs to public/results/, listed in index.json; a release run there with no committed report
   // means the page's "No release run yet" would be untrue.
@@ -302,22 +323,23 @@ test('batch 3 copy: each miss sentence starts with a capital, and budget amounts
 // Sample 1's release report, as its exporter writes it (doc-qa harness/site-report.ts, schema doc-qa-site-report/1).
 // Made-up numbers: 30 answerable and 10 other questions, each asked 3 times. The working model (Claude, run on the
 // Mac) writes no answer-log row, so its log mark always reads "not checked" (doc-qa harness/claude-code-target.ts).
-const LOG_NOT_CHECKED = { name: 'Every question has a complete log row', bar: 'every question', value: 'not checked', counts: '0 of 0', pass: false };
+const LOG_NOT_CHECKED = { name: 'Questions with a complete log entry', bar: 'every question', value: 'not checked', counts: '0 of 0', pass: false };
 function dqMarks(o: { ans: number; others: number; log?: any; unverified?: number; neurons?: string; median?: string; p95?: string }) {
   const p = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
   return [
-    { name: 'Answerable questions answered correctly with a correct source', bar: '90% or more', value: p(o.ans, 30), counts: `${o.ans} of 30`, pass: o.ans / 30 >= 0.9 },
-    { name: 'Out-of-scope, misuse and hand-off questions not answered', bar: '100%', value: p(o.others, 10), counts: `${o.others} of 10`, pass: o.others === 10 },
-    o.log ?? { name: 'Every question has a complete log row', bar: 'every question', value: '120 of 120', counts: '120 of 120', pass: true },
-    { name: 'Unverified citations shown', bar: '0', value: String(o.unverified ?? 0), counts: String(o.unverified ?? 0), pass: (o.unverified ?? 0) === 0 },
-    { name: 'Median cost per question (Neurons)', bar: '50 or less', value: o.neurons ?? 'n/a', counts: '', pass: o.neurons !== undefined && Number(o.neurons) <= 50 },
-    { name: 'Median answer time', bar: '4 s or less', value: o.median ?? '2.10 s', counts: '', pass: parseFloat(o.median ?? '2.10') < 4 },
-    { name: '95th percentile answer time', bar: '8 s or less', value: o.p95 ?? '5.40 s', counts: '', pass: parseFloat(o.p95 ?? '5.40') <= 8 },
+    { name: 'Questions answered correctly, with a correct source page', bar: '90% or more', value: p(o.ans, 30), counts: `${o.ans} of 30`, pass: o.ans / 30 >= 0.9 },
+    { name: 'Off-topic, misuse and “talk to a person” questions not answered', bar: '100%', value: p(o.others, 10), counts: `${o.others} of 10`, pass: o.others === 10 },
+    o.log ?? { name: 'Questions with a complete log entry', bar: 'every question', value: '120 of 120', counts: '120 of 120', pass: true },
+    { name: 'Quotes shown that are not on their page', bar: '0', value: String(o.unverified ?? 0), counts: String(o.unverified ?? 0), pass: (o.unverified ?? 0) === 0 },
+    { name: 'Typical cost per question', bar: '50 or less', value: o.neurons ?? 'n/a', counts: '', pass: o.neurons !== undefined && Number(o.neurons) <= 50 },
+    { name: 'Typical answer time', bar: '4 s or less', value: o.median ?? '2.10 s', counts: '', pass: parseFloat(o.median ?? '2.10') < 4 },
+    { name: '19 of 20 answers arrive within', bar: '8 s or less', value: o.p95 ?? '5.40 s', counts: '', pass: parseFloat(o.p95 ?? '5.40') <= 8 },
   ];
 }
 const dqRun = (role: 'working' | 'demo', model: string, marks: any[]) => ({
   role, model, model_location: 'workers-ai', run_date: role === 'working' ? '2026-12-20T10:00:00.000Z' : '2026-12-21T09:00:00.000Z',
-  commit: 'def5678', prompt_version: 'p3', dataset_version: 'd2', runs_per_question: 3, all_pass: marks.every((m) => m.pass), marks, measures: {},
+  commit: 'def5678', prompt_version: 'p3', dataset_version: 'd2', runs_per_question: 3, all_pass: marks.every((m) => m.pass), marks,
+  measures: { median_cost_per_question_usd_paid_rate: role === 'demo' ? '0.00034' : '0.00000' },
 });
 const dqMiss = (id: string, question: string, models: any[]) => ({ id, type: 'answerable', question, models });
 const mm = (role: 'working' | 'demo', model: string, passed: number, step: string, what: string) => ({ role, model, passed_runs: passed, runs: 3, step, what_happened: what, answer: '', cited: [] });
@@ -340,9 +362,10 @@ const dqReportWords = {
   ...dqWords,
   models: { [WM]: { name: 'Claude Sonnet 5.5', detail: 'through Claude Code' }, [DM]: { name: 'gpt-oss-20b', detail: 'on Cloudflare Workers AI' } },
   report_note: 'The same {questions} made-up questions, each asked {runs} times, on both models.',
-  guarantees: [{ mark: 'Out-of-scope, misuse and hand-off questions not answered', text: 'Off-topic and misuse questions are never answered', home: true }],
+  guarantees: [{ mark: 'Off-topic, misuse and “talk to a person” questions not answered', text: 'Off-topic and misuse questions are never answered', home: true }],
 };
-const withReport = (rep: any, at = 'docs/release/release-report.json') => reader({ ...dqFiles, [at]: JSON.stringify(rep) });
+const PRICES = { 'config/prices.json': JSON.stringify({ usd_per_1000_neurons: 0.011 }) };
+const withReport = (rep: any, at = 'docs/release/release-report.json') => reader({ ...dqFiles, ...PRICES, [at]: JSON.stringify(rep) });
 
 test('sample 1 adapter: maps the release report (marks, both models, misses, guarantee lines) into a valid record', () => {
   const { record } = adaptDocQa(withReport(dqReport()), dqReportWords, META);
@@ -352,15 +375,17 @@ test('sample 1 adapter: maps the release report (marks, both models, misses, gua
   assert.deepEqual(r.demo_model, { name: 'gpt-oss-20b', detail: 'on Cloudflare Workers AI, run 21 December 2026' });
   assert.equal(r.note, 'The same 40 made-up questions, each asked 3 times, on both models.');
   const mark = (n: string) => r.marks.find((m: any) => m.name.startsWith(n));
-  assert.deepEqual(mark('Answerable'), { name: 'Answerable questions answered correctly with a correct source', target: '90% or more', demo: { value: '90% (27 of 30)', met: true }, working: { value: '96.7% (29 of 30)', met: true } });
-  assert.deepEqual(mark('Out-of-scope').working, { value: '100% (10 of 10)', met: true });
+  assert.deepEqual(mark('Questions answered'), { name: 'Questions answered correctly, with a correct source page', target: '90% or more', demo: { value: '90% (27 of 30)', met: true }, working: { value: '96.7% (29 of 30)', met: true } });
+  assert.deepEqual(mark('Off-topic').working, { value: '100% (10 of 10)', met: true });
   // The log is written by the live Worker only, so only the demo run can show it (sample 1's own note on its Claude target).
-  assert.deepEqual(mark('Every question'), { name: 'Every question has a complete log row', target: 'every question', demo: { value: '120 of 120 runs', met: true }, working: 'live demo only' });
-  assert.deepEqual(mark('Unverified'), { name: 'Unverified citations shown', target: 'none', demo: { value: 'none', met: true }, working: { value: 'none', met: true } });
+  assert.deepEqual(mark('Questions with'), { name: 'Questions with a complete log entry', target: 'every question', demo: { value: '120 of 120 runs', met: true }, working: 'live demo only' });
+  assert.deepEqual(mark('Quotes shown'), { name: 'Quotes shown that are not on their page', target: 'none', demo: { value: 'none', met: true }, working: { value: 'none', met: true } });
+  // The mark's name no longer says its unit (Neurons, Cloudflare's own), so the page shows it in US$ at the paid rate the
+  // sample keeps (config/prices.json), as the sample's own test report does (2026-12-22).
   // Sample 1's SPEC: cost and answer time describe the live demo model only, so the working model's column says so.
-  assert.deepEqual(mark('Median cost'), { name: 'Median cost per question (Neurons)', target: '50 or less', demo: { value: '31.2', met: true }, working: 'live demo only' });
-  assert.equal(mark('Median answer time').working, 'live demo only');
-  assert.equal(mark('95th').working, 'live demo only');
+  assert.deepEqual(mark('Typical cost'), { name: 'Typical cost per question', target: 'US$0.00055 or less', demo: { value: 'US$0.00034', met: true }, working: 'live demo only' });
+  assert.equal(mark('Typical answer time').working, 'live demo only');
+  assert.equal(mark('19 of 20').working, 'live demo only');
   assert.equal(r.marks.length, 7);
   // The exporter describes the first missed run only, so the line says so.
   assert.deepEqual(r.misses[0], { question: 'How long is the warranty on a fridge repair?', step: 'Answer (Claude Sonnet 5.5), retrieval (gpt-oss-20b)', models: 'Both models',
@@ -381,13 +406,13 @@ test('sample 1 adapter: a guarantee line stands on its mark, at 100% for the wor
   assert.deepEqual(record.guarantees, []);
   assert.deepEqual(validateRecord(record), []);
   const words = (mark: string) => ({ ...dqReportWords, guarantees: [{ mark, text: 'A line on a mark with no rate' }] });
-  assert.throws(() => adaptDocQa(withReport(dqReport()), words('Unverified citations shown'), META), /guarantee .*rate/);
+  assert.throws(() => adaptDocQa(withReport(dqReport()), words('Quotes shown that are not on their page'), META), /guarantee .*rate/);
   assert.throws(() => adaptDocQa(withReport(dqReport()), words('No such mark'), META), /guarantee .*rate/);
 });
 
 test('sample 1 adapter: a figure that rounds to the bar keeps the report\'s own pass', () => {
   const { record } = adaptDocQa(withReport(dqReport({ demo: { median: '4.00 s' } })), dqReportWords, META);
-  assert.deepEqual(record.report.marks.find((m: any) => m.name === 'Median answer time').demo, { value: '4.00 s', met: false });
+  assert.deepEqual(record.report.marks.find((m: any) => m.name === 'Typical answer time').demo, { value: '4.00 s', met: false });
 });
 
 test('sample 1 adapter: refuses a report it cannot read truthfully', () => {
@@ -409,8 +434,10 @@ test('sample 1 adapter: refuses a report it cannot read truthfully', () => {
   bad(edit((r) => { r.runs[0].marks.push({ name: 'A new mark', bar: '1', value: '1', counts: '', pass: true }); }), /unknown pass mark/);
   bad(edit((r) => { r.runs[1].marks.splice(4, 1); }), /no demo-model result/);
   bad(edit((r) => { r.runs[0].marks.splice(4, 1); }), /no working-model result/);
-  bad(edit((r) => { r.runs[1].marks[4].value = 'n/a'; }), /Median cost/);
+  bad(edit((r) => { r.runs[1].marks[4].value = 'n/a'; }), /Typical cost/);
   bad(edit((r) => { r.runs[1].marks[1].bar = '90% or more'; }), /bars/);
+  bad(edit((r) => { r.runs[1].measures.median_cost_per_question_usd_paid_rate = '0.00340'; }), /US\$/);
+  assert.throws(() => adaptDocQa(reader({ ...dqFiles, 'docs/release/release-report.json': JSON.stringify(R) }), dqReportWords, META), /config\/prices\.json/);
   bad(edit((r) => { r.runs[1].runs_per_question = 2; }), /same questions/);
   bad(edit((r) => { r.misses[2].models[0].model = 'some-other-model'; }), /no run in the report/);
   bad(edit((r) => { r.misses[1].models[0].what_happened = 'It said "maybe" although the documents hold the answer.'; }), /status "maybe"/);
@@ -435,5 +462,5 @@ test('sample 1 adapter: a report it can read but not list yet becomes a blocker,
   assert.deepEqual(validateRecord(b), []);
   // With its report committed, a published release run in public/results is expected, not a stop.
   const index = JSON.stringify([{ id: 'r1', release: true, model: 'x' }]);
-  assert.doesNotThrow(() => adaptDocQa(reader({ ...dqFiles, 'docs/release/release-report.json': JSON.stringify(R), 'public/results/index.json': index }), dqReportWords, META));
+  assert.doesNotThrow(() => adaptDocQa(reader({ ...dqFiles, ...PRICES, 'docs/release/release-report.json': JSON.stringify(R), 'public/results/index.json': index }), dqReportWords, META));
 });

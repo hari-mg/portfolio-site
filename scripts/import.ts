@@ -44,7 +44,8 @@ const { record, images } = ADAPTERS[slug](read, words, { repo: `https://github.c
 const files = new Map(images.map(({ from, to }) => [to, read(from)!] as [string, Buffer]));
 // A feature picture taller than its row allows is cut by hand at a row named in the words file ("feature_crop").
 // A source screenshot that ends part-way through a line is cut at a row named in the words file ("picture_cut").
-await matRecord(record, files, words.mat_edge ?? {}, words.feature_crop ?? {}, words.picture_cut ?? {});
+// A picture of something that carries on below its cut keeps no margin at the bottom ("open_end").
+await matRecord(record, files, words.mat_edge ?? {}, words.feature_crop ?? {}, words.picture_cut ?? {}, words.open_end ?? []);
 
 const errors = validateRecord(record);
 if (errors.length) { console.error(`Not imported; the record fails its checks:\n- ${errors.join('\n- ')}`); process.exit(1); }

@@ -1,7 +1,7 @@
 // Adapter for sample 2, lead-to-crm (SPEC.md section 5). Reads, all committed in that repo:
 // docs/release/release-report.json (both models' marks, guarantees, misses), each model's own report.json (the
 // counts behind the rates), features.json (D-59 list) and docs/shots/shots.json (pictures with alt text).
-import { writtenAlt, assemble, datesInWords, liveBlockers, pct, picture, readJson, wordsPart, type Imported, type Meta, type Read } from './common.ts';
+import { writtenAlt, assemble, datesInWords, liveBlockers, pct, picture, readJson, sitePictures, wordsPart, type Imported, type Meta, type Read } from './common.ts';
 import { longDate } from '../dates.ts';
 
 type Counts = { leads: number; runs: number; calls: number; scored: number; hotLabelled: number; hotCalled: number; attackCases: number; right: number };
@@ -137,23 +137,8 @@ export function adaptLeadToCrm(read: Read, words: any, meta: Meta): Imported {
     out.tests = f.tests;
     features.push(out);
   }
-  // Pictures the sample made for the site (`use` in shots.json): the case study's hero, shown by no feature, and the
-  // 16:10 picture of the home viewer. Without them the hero is the picture of the feature the words file names.
-  const made = (use: string) => {
-    const s = shots.find((x) => x.use === use);
-    if (!s) return undefined;
-    const img = picture(read, s.file, s.alt, images);
-    if (!img) throw new Error(`the ${use} picture ${s.file} is not committed in the sample's repo`);
-    files.push(s.file);
-    return img;
-  };
-  const siteHero = made('hero'), siteHome = made('home');
-  if (siteHome) {
-    if (!siteHero) throw new Error('the sample has a home picture but no hero picture');
-    if (Math.abs(siteHome.width / siteHome.height - 1.6) > 0.01) throw new Error(`the home picture is ${siteHome.width} by ${siteHome.height}, not 16:10`);
-    siteHero.home = siteHome;
-  }
-  const hero = siteHero ?? features.find((f) => f.id === words.hero?.feature)?.image;
+  // Without a hero made for the site, the hero is the picture of the feature the words file names.
+  const hero = sitePictures(read, shots, images, files) ?? features.find((f) => f.id === words.hero?.feature)?.image;
   if (!hero) throw new Error(`the hero picture names feature "${words.hero?.feature}", which has no picture`);
 
   return { record: assemble(wordsPart(words), { hero, guarantees, report, features, words, blockers, meta, files }), images };

@@ -183,11 +183,32 @@ test('the imported screenshots all sit on an even margin of at least 20 px on ev
     const h = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8')).hero_image;
     // A hero with its own home picture was made for the site by the sample, whole page and margins included.
     const own = h.home && !/-home\.png$/.test(h.home.file) ? [h.file, h.dark, h.home.file, h.home.dark] : [];
+    const open: string[] = (JSON.parse(readFileSync(`content/words/${slug}.json`, 'utf8')).open_end ?? []).flatMap((f: string) => [f, f.replace(/\.png$/, '-dark.png')]);
     for (const f of readdirSync(`content/samples/${slug}/img`).filter((f) => f.endsWith('.png') && !own.includes(`img/${f}`))) {
       const b = await border((await sharp(`content/samples/${slug}/img/${f}`).toBuffer()));
-      const sides = f.includes('-home') ? [b.top, b.left, b.right] : [b.top, b.bottom, b.left, b.right]; // a -feat crop gets its bottom margin back
+      const sides = f.includes('-home') || open.includes(`img/${f}`) ? [b.top, b.left, b.right] : [b.top, b.bottom, b.left, b.right]; // a -feat crop gets its bottom margin back
       if (Math.min(...sides) < 20) thin.push(`${slug}/${f}: ${sides.join(', ')}`);
     }
   }
   assert.deepEqual(thin, []);
+});
+
+test('matRecord: a picture of something that carries on below ("open_end") runs to the bottom edge, in both themes at one size', async () => {
+  // A page panel cut part-way down: two side lines that reach the bottom of the screenshot.
+  const panel = (bg: RGB, line: RGB) => png(400, 460, bg, [{ x: 0, y: 0, w: 400, h: 4, c: line }, { x: 0, y: 0, w: 4, h: 460, c: line }, { x: 396, y: 0, w: 4, h: 460, c: line }]);
+  const make = async () => ({
+    record: { hero_image: undefined, features: [{ id: 'page', image: { file: 'img/p.png', dark: 'img/p-dark.png', alt: 'x', width: 400, height: 460 } }] } as any,
+    files: new Map<string, Buffer>([['img/p.png', await panel([255, 255, 255], [0, 0, 0])], ['img/p-dark.png', await panel([27, 24, 19], [200, 200, 200])]]),
+  });
+  const { record, files } = await make();
+  await matRecord(record, files, {}, {}, {}, ['img/p.png']);
+  const i = record.features[0].image;
+  for (const f of ['img/p.png', 'img/p-dark.png']) {
+    const b = await border(files.get(f)!);
+    assert.equal(b.bottom, 0, `${f}: no margin under a panel that carries on`);
+    assert.ok(Math.min(b.top, b.left, b.right) >= 20, `${f}: margin on the other three sides`);
+    assert.deepEqual([b.width, b.height], [i.width, i.height], `${f}: the size the record gives`);
+  }
+  const other = await make();
+  await assert.rejects(matRecord(other.record, other.files, {}, {}, {}, ['img/gone.png']), /open_end.*img\/gone\.png/);
 });

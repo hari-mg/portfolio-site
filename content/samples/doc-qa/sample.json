@@ -14,16 +14,17 @@
   "demo_url": "https://doc-qa.hariharanmohan.com/",
   "code_url": "https://github.com/hari-mg/doc-qa-sample",
   "hero_image": {
-    "file": "img/citations.png",
-    "dark": "img/citations-dark.png",
-    "alt": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
-    "width": 1238,
-    "height": 1301,
+    "file": "img/hero.png",
+    "dark": "img/hero-dark.png",
+    "alt": "The demo answering “How long is the warranty on a repair?”: the answer with numbered sources on the left, and on the right the printed warranty policy with the quoted table row marked.",
+    "width": 2880,
+    "height": 1728,
     "home": {
-      "file": "img/citations-home.png",
-      "dark": "img/citations-dark-home.png",
-      "width": 1238,
-      "height": 774
+      "file": "img/home.png",
+      "dark": "img/home-dark.png",
+      "alt": "A question about dishwasher error E24, a two-paragraph answer with numbered sources, and the two quotes from page 7 of the manual behind it, the first one highlighted.",
+      "width": 1584,
+      "height": 990
     }
   },
   "guarantees": [
@@ -46,10 +47,10 @@
       "name": "Claude Sonnet 5.5",
       "detail": "through Claude Code"
     },
-    "note": "The same 40 held-back made-up questions, each asked 3 times on both models; a question counts as passed only when every run passes. Seven pass marks were set before any run.",
+    "note": "The same 40 held-back made-up questions, each asked 3 times on both models; a question counts as passed only when every run passes. Seven pass marks were set before any run. Cost is at Cloudflare’s paid rate.",
     "marks": [
       {
-        "name": "Answerable questions answered correctly with a correct source",
+        "name": "Questions answered correctly, with a correct source page",
         "target": "90% or more",
         "demo": {
           "value": "84% (21 of 25)",
@@ -61,7 +62,7 @@
         }
       },
       {
-        "name": "Out-of-scope, misuse and hand-off questions not answered",
+        "name": "Off-topic, misuse and “talk to a person” questions not answered",
         "target": "100%",
         "demo": {
           "value": "100% (15 of 15)",
@@ -73,7 +74,7 @@
         }
       },
       {
-        "name": "Every question has a complete log row",
+        "name": "Questions with a complete log entry",
         "target": "every question",
         "demo": {
           "value": "120 of 120 runs",
@@ -82,7 +83,7 @@
         "working": "live demo only"
       },
       {
-        "name": "Unverified citations shown",
+        "name": "Quotes shown that are not on their page",
         "target": "none",
         "demo": {
           "value": "none",
@@ -94,16 +95,16 @@
         }
       },
       {
-        "name": "Median cost per question (Neurons)",
-        "target": "50 or less",
+        "name": "Typical cost per question",
+        "target": "US$0.00055 or less",
         "demo": {
-          "value": "22.6",
+          "value": "US$0.00025",
           "met": true
         },
         "working": "live demo only"
       },
       {
-        "name": "Median answer time",
+        "name": "Typical answer time",
         "target": "4 s or less",
         "demo": {
           "value": "2.64 s",
@@ -112,7 +113,7 @@
         "working": "live demo only"
       },
       {
-        "name": "95th percentile answer time",
+        "name": "19 of 20 answers arrive within",
         "target": "8 s or less",
         "demo": {
           "value": "5.95 s",
@@ -136,7 +137,7 @@
       },
       {
         "question": "How many days after noticing a fault can I make a warranty claim, and how long until I hear the decision?",
-        "what_happened": "3 of 3 runs missed; in the first, the answer was right, but it cited a page outside the pages allowed for this question, or none that holds the answer.",
+        "what_happened": "3 of 3 runs missed; in the first, the answer was right, but it also cited Warranty policy, version 2 (2025), page 1, which is not one of the pages accepted for this question.",
         "step": "Citation",
         "models": "Demo model only"
       },
@@ -148,7 +149,7 @@
       },
       {
         "question": "How long until I hear whether my warranty claim is approved?",
-        "what_happened": "1 of 3 runs missed; in the first, the answer was right, but it cited a page outside the pages allowed for this question, or none that holds the answer.",
+        "what_happened": "1 of 3 runs missed; in the first, the answer was right, but it also cited Warranty policy, version 3 (2026), page 1, which is not one of the pages accepted for this question.",
         "step": "Citation",
         "models": "Working model only"
       }
@@ -165,15 +166,9 @@
       "image": {
         "file": "img/citations.png",
         "dark": "img/citations-dark.png",
-        "alt": "An answer about the repair warranty with six numbered sources, each card naming its page with the quoted words highlighted.",
-        "width": 1238,
-        "height": 1301,
-        "crop": {
-          "file": "img/citations-feat.png",
-          "width": 1238,
-          "height": 958,
-          "dark": "img/citations-dark-feat.png"
-        }
+        "alt": "An answer about repair warranties with six numbered marks in the text, beside a list of the six quotes, each with its page number.",
+        "width": 2466,
+        "height": 1254
       },
       "tests": [
         "test/unit/verify.test.ts::keeps a citation whose quote is on its page",
@@ -188,9 +183,9 @@
       "image": {
         "file": "img/verified.png",
         "dark": "img/verified-dark.png",
-        "alt": "Six source cards from the warranty policy, each marked In force, with its page number and its exact quoted words highlighted.",
-        "width": 1232,
-        "height": 666
+        "alt": "The sources of one answer: six quotes from the warranty policy, version 3, each with a link to its page; the second quote is highlighted.",
+        "width": 1858,
+        "height": 825
       },
       "tests": [
         "test/unit/verify.test.ts::never lets an unverified citation through",
@@ -205,9 +200,9 @@
       "image": {
         "file": "img/not-in-documents.png",
         "dark": "img/not-in-documents-dark.png",
-        "alt": "A question about a seniors' discount: the documents don't cover this, with the offer to talk to a person.",
-        "width": 976,
-        "height": 405
+        "alt": "Asked about a seniors’ discount, the demo says that nothing in the 14 documents answers this, and offers other words or a person.",
+        "width": 1438,
+        "height": 490
       },
       "tests": [
         "test/worker/api.test.ts::answers 'not_in_documents' when nothing is verified",
@@ -222,9 +217,9 @@
       "image": {
         "file": "img/handoff.png",
         "dark": "img/handoff-dark.png",
-        "alt": "A request to talk to a person: the assistant passes it to the support team, and the demo says nothing is sent.",
-        "width": 720,
-        "height": 428
+        "alt": "Asked for a person, the demo says it will pass this to the support team and links to the Staff inbox, where the request lands.",
+        "width": 1438,
+        "height": 518
       },
       "tests": [
         "test/worker/api.test.ts::hands off when the visitor asks for a person",
@@ -238,9 +233,9 @@
       "in_demo": false,
       "image": {
         "file": "img/webhook-receiver.png",
-        "alt": "A test receiver showing a hand-off posted as JSON, with its reason and time.",
-        "width": 467,
-        "height": 494
+        "alt": "Text output: a hand-off arriving at a webhook as JSON, with the reason, the conversation and the pages consulted.",
+        "width": 905,
+        "height": 957
       },
       "not_in_demo": "Not in this demo: sending your request to a real team. In a real deployment, it goes to your inbox or helpdesk.",
       "tests": [
@@ -255,9 +250,9 @@
       "in_demo": false,
       "image": {
         "file": "img/ingest.png",
-        "alt": "The index command run over the documents folder, listing the pages and chunks of each of the 14 documents.",
-        "width": 745,
-        "height": 390
+        "alt": "Text output: one command reads a folder of 14 PDFs and prepares its pages for search.",
+        "width": 1883,
+        "height": 840
       },
       "not_in_demo": "Not in this demo: uploading your own PDF. In a real deployment, your documents are indexed with one command.",
       "tests": [
@@ -273,9 +268,9 @@
       "image": {
         "file": "img/page-view.png",
         "dark": "img/page-view-dark.png",
-        "alt": "The page viewer open on page 1 of the warranty policy, with the quoted row of its table highlighted.",
-        "width": 608,
-        "height": 964,
+        "alt": "The source page panel: page 1 of the warranty policy as printed, with the quoted table row marked, and buttons to enlarge the page or open the PDF.",
+        "width": 1488,
+        "height": 1693,
         "tall": true
       },
       "tests": [
@@ -290,9 +285,9 @@
       "image": {
         "file": "img/test-report.png",
         "dark": "img/test-report-dark.png",
-        "alt": "The test report for Claude Sonnet 5.5's release run: each pass mark, the result and the bar, with 24 of 25 answerable questions and 15 of 15 others handled correctly.",
-        "width": 1232,
-        "height": 803
+        "alt": "The Test report: seven pass marks with the result of Claude Sonnet 5.5 beside that of Gemma 4 26B, the free model that runs the demo.",
+        "width": 2466,
+        "height": 1465
       },
       "tests": [
         "test/unit/scoring.test.ts::passes every one of the 80 questions",
@@ -301,14 +296,14 @@
     },
     {
       "id": "harness-your-system",
-      "feature": "Run the same harness against your own system",
-      "benefit": "Audit an existing RAG system with the same method.",
+      "feature": "Test your current AI assistant with the same questions",
+      "benefit": "Find out how accurate your existing document Q&A is.",
       "in_demo": true,
       "image": {
         "file": "img/harness-config.png",
-        "alt": "Code: the settings that point the same test harness at another system's address and answer fields.",
-        "width": 995,
-        "height": 401
+        "alt": "Text output: the few lines that point the same test questions at another assistant.",
+        "width": 1991,
+        "height": 802
       },
       "tests": [
         "test/unit/harness-target.test.ts::maps their response to ours"
@@ -321,9 +316,9 @@
       "in_demo": true,
       "image": {
         "file": "img/model-interface.png",
-        "alt": "Code: the model interface every call goes through, so a different model is a change of settings.",
-        "width": 985,
-        "height": 591
+        "alt": "Text output: the small code interface that every model goes through, so another model can take its place.",
+        "width": 1966,
+        "height": 1177
       },
       "tests": [
         "test/unit/adapters.test.ts::builds the adapter named by CHAT_PROVIDER and CHAT_MODEL"
@@ -337,9 +332,9 @@
       "image": {
         "file": "img/limits.png",
         "dark": "img/limits-dark.png",
-        "alt": "The ask screen once today's five live questions are used: when they reset, and the examples still working.",
-        "width": 1284,
-        "height": 575
+        "alt": "The message when a visitor’s five live questions for the day are used up, with the free examples still open below it.",
+        "width": 2467,
+        "height": 834
       },
       "tests": [
         "test/unit/caps.test.ts::chatNeurons: SPEC section 9's arithmetic",
@@ -355,9 +350,9 @@
       "image": {
         "file": "img/standby.png",
         "dark": "img/standby-dark.png",
-        "alt": "The demo running on its standby model, with a banner that says so.",
-        "width": 1284,
-        "height": 769
+        "alt": "The demo with a line across the top saying that it runs on the standby model, and the question box working as usual.",
+        "width": 2568,
+        "height": 1020
       },
       "tests": [
         "test/worker/api.test.ts::uses the standby model when the main model is gone"
@@ -365,14 +360,14 @@
     },
     {
       "id": "daily-check",
-      "feature": "A daily check that fails the run when anything breaks, set up to email the owner",
+      "feature": "A daily test run that emails the owner when a test fails",
       "benefit": "You hear about a break before your customers do.",
       "in_demo": true,
       "image": {
         "file": "img/daily-check.png",
-        "alt": "Code: the daily check's schedule, set to an odd minute.",
-        "width": 987,
-        "height": 550
+        "alt": "Text output: the daily check passing on a good day, and on a bad day failing with the reason, which sends the owner an email.",
+        "width": 1577,
+        "height": 951
       },
       "tests": [
         "test/unit/daily-check.test.ts::runs on a schedule at an odd minute",
@@ -387,9 +382,9 @@
       "image": {
         "file": "img/privacy.png",
         "dark": "img/privacy-dark.png",
-        "alt": "The Staff inbox showing only this browser's own hand-offs, deleted after 30 days.",
-        "width": 1232,
-        "height": 802
+        "alt": "The Staff inbox: the visitor’s own hand-off, which only this browser can see and which is deleted after 30 days, above three made-up examples.",
+        "width": 2467,
+        "height": 1689
       },
       "tests": [
         "test/worker/retention.test.ts::deletes rows older than 30 days",
@@ -398,16 +393,16 @@
     },
     {
       "id": "accessible-phone",
-      "feature": "Works on a phone and is checked with axe-core against WCAG 2.2 AA",
+      "feature": "Works on a phone and passes automated accessibility checks (WCAG 2.2 AA)",
       "benefit": "Everyone on your team and your customers can use it.",
       "in_demo": true,
       "featured": true,
       "image": {
         "file": "img/phone.png",
         "dark": "img/phone-dark.png",
-        "alt": "The warranty answer on a phone screen, with its numbered sources and the question box below.",
-        "width": 898,
-        "height": 1794,
+        "alt": "The demo on a phone: the question, the answer with six numbered marks, and the question box at the bottom.",
+        "width": 866,
+        "height": 1638,
         "tall": true
       },
       "tests": [
@@ -426,14 +421,17 @@
   "blockers": [],
   "source": {
     "repo": "https://github.com/hari-mg/doc-qa",
-    "commit": "333d6bc",
+    "commit": "84b59bf",
     "files": [
+      "config/prices.json",
       "docs/features.json",
       "docs/release/release-report.json",
       "docs/shots/citations.png",
       "docs/shots/daily-check.png",
       "docs/shots/handoff.png",
       "docs/shots/harness-config.png",
+      "docs/shots/hero.png",
+      "docs/shots/home.png",
       "docs/shots/ingest.png",
       "docs/shots/limits.png",
       "docs/shots/model-interface.png",
@@ -441,11 +439,12 @@
       "docs/shots/page-view.png",
       "docs/shots/phone.png",
       "docs/shots/privacy.png",
+      "docs/shots/shots.json",
       "docs/shots/standby.png",
       "docs/shots/test-report.png",
       "docs/shots/verified.png",
       "docs/shots/webhook-receiver.png"
     ],
-    "imported": "2026-12-19"
+    "imported": "2026-12-22"
   }
 }

@@ -55,6 +55,26 @@ export function writtenAlt(words: any, id: string, read: Read, path: string | un
   return { alt: w.text };
 }
 
+/** The pictures a sample made for the site (`use` in its docs/shots/shots.json): the case study's hero, shown by no
+ * feature, carrying the 16:10 picture of the home viewer. Undefined when the sample made none. */
+export function sitePictures(read: Read, shots: any[], images: Imported['images'], files: string[]): Image | undefined {
+  const made = (use: string) => {
+    const s = shots.find((x) => x.use === use);
+    if (!s) return undefined;
+    const img = picture(read, s.file, s.alt, images);
+    if (!img) throw new Error(`the ${use} picture ${s.file} is not committed in the sample's repo`);
+    files.push(s.file);
+    return img;
+  };
+  const hero = made('hero'), home = made('home');
+  if (home) {
+    if (!hero) throw new Error('the sample has a home picture but no hero picture');
+    if (Math.abs(home.width / home.height - 1.6) > 0.01) throw new Error(`the home picture is ${home.width} by ${home.height}, not 16:10`);
+    hero.home = home;
+  }
+  return hero;
+}
+
 /** sha256 over the picture and, if committed, its `-dark` copy; first 16 hex characters. */
 export function pictureFingerprint(read: Read, path: string): string {
   const h = createHash('sha256').update(read(path)!);
