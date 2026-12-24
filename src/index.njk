@@ -23,7 +23,7 @@ eleventyComputed:
 </div>
 <div class="fx" role="group" aria-label="{{ 'Four' if S.count else 'Three' }} facts; open one for the detail">
 {%- if S.count %}
-<details name="facts" open><summary><b>Builds</b><span>{{ S.countWord }} AI sample{{ S.plural }}, designed, built and tested</span></summary><p>{% if samples.preview %}The {{ S.countLower }} sample{{ S.plural }} below. Preview: once live, each has a live demo, its code and a full test report.{% else %}The {{ S.countLower }} sample{{ S.plural }} below, each with a live demo, its code and a full test report.{% endif %} Also a loan-risk rules engine, built with Claude Code.</p></details>
+<details name="facts" open><summary><b>Builds</b><span>{{ S.countWord }} AI sample{{ S.plural }}, designed, built and tested</span></summary><p>{% if samples.preview %}The {{ S.countLower }} sample{{ S.plural }} below. Preview: once live, each has a live demo, its code and a full test report.{% else %}The {{ S.countLower }} sample{{ S.plural }} below, each with a live demo, its code and a full test report.{% endif %} Also a loan-risk engine, built with Claude Code from a risk team's rules and scripts.</p></details>
 {%- endif %}
 {%- for f in site.facts %}
 <details name="facts"{% if not S.count and loop.first %} open{% endif %}><summary><b>{{ f.key }}</b><span>{{ f.line }}</span></summary><p>{{ f.proof }}</p></details>
@@ -60,4 +60,4 @@ eleventyComputed:
 <section id="how" class="block"><h2>How I work</h2><ul class="how" role="list">
 {%- for h in site.how %}<li><h3>{{ h.h }}</h3><p>{{ h.p }}</p></li>{% endfor %}
 </ul></section>
-<section id="about" class="block about"><h2>About</h2><p>I build AI tools hands-on{% if S.count %}: the sample{{ S.plural }} on this page{% endif %}. {{ site.aboutAfter }}</p></section>
+<section id="about" class="block about"><h2>About</h2><p>I decide what each tool must do, set the tests, and build it with Claude Code. Only what passes its tests ships{% if S.count %}, like the sample{{ S.plural }} on this page{% endif %}. {{ site.aboutAfter }}</p></section>

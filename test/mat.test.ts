@@ -39,6 +39,14 @@ test('mat: content touching an edge gets an even margin in the picture\'s own li
   assert.equal(out.height, b.height);
 });
 
+test('mat: a dark band close to the edge colour is content, not empty margin', async () => {
+  // Sample 1's dark standby picture (2026-12-24): its page band, 11 levels from the banner above it, was trimmed off right under the text.
+  const src = await png(600, 300, [42, 38, 31], [{ x: 0, y: 60, w: 600, h: 240, c: [47, 40, 20] }, { x: 20, y: 200, w: 200, h: 20, c: [240, 240, 240] }]);
+  const out = await mat(src);
+  const m = marginFor(600, 240, true);
+  assert.equal(out.height, 240 + 2 * m, 'the whole band is kept');
+});
+
 test('mat: a dark screenshot keeps its own dark edge colour, with the thinner dark margin', async () => {
   const src = await png(600, 300, [27, 24, 19], [{ x: 0, y: 10, w: 200, h: 30, c: [240, 240, 240] }]);
   const b = await border((await mat(src)).png);

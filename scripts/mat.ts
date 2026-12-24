@@ -23,7 +23,7 @@ export async function mat(png: Buffer, edge?: RGB): Promise<Matted> {
   const bg: RGB = edge ?? [corner[0], corner[1], corner[2]];
   let content: { data: Buffer; info: { width: number; height: number } };
   try {
-    content = await sharp(png).removeAlpha().trim({ background: fill(bg), threshold: 14 }).png().toBuffer({ resolveWithObject: true });
+    content = await sharp(png).removeAlpha().trim({ background: fill(bg), threshold: 8 }).png().toBuffer({ resolveWithObject: true });
   } catch {
     content = await sharp(png).removeAlpha().png().toBuffer({ resolveWithObject: true }); // nothing but edge colour
   }

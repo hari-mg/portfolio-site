@@ -18,13 +18,13 @@
     "dark": "img/hero-dark.png",
     "alt": "The demo page: a filled-in enquiry form on the left, and on the right the lead board with a new enquiry scored Hot at the top, its reason and its owner.",
     "width": 2560,
-    "height": 2224,
+    "height": 2472,
     "home": {
       "file": "img/home.png",
       "dark": "img/home-dark.png",
       "alt": "A new enquiry at the top of the lead board, scored Hot with a one-sentence reason and an owner.",
-      "width": 1853,
-      "height": 1158
+      "width": 1824,
+      "height": 1140
     }
   },
   "guarantees": [
@@ -243,7 +243,7 @@
         "dark": "img/scoring-dark.png",
         "alt": "The lead board: each lead is a coloured row marked Hot, Warm or Cold with a word, an icon and a one-sentence reason.",
         "width": 972,
-        "height": 730
+        "height": 625
       },
       "tests": [
         "eval.pass-marks",
@@ -261,11 +261,11 @@
         "dark": "img/extraction-dark.png",
         "alt": "An opened lead: its score and reason, then company, role, country, budget, timeline and need pulled out of the message.",
         "width": 552,
-        "height": 552,
+        "height": 555,
         "crop": {
           "file": "img/extraction-feat.png",
           "width": 552,
-          "height": 400,
+          "height": 402,
           "dark": "img/extraction-dark-feat.png"
         }
       },
@@ -284,7 +284,7 @@
         "dark": "img/duplicates-dark.png",
         "alt": "The same lead sent twice: the board shows 'Updated existing lead' on one row instead of adding a second.",
         "width": 972,
-        "height": 316
+        "height": 366
       },
       "tests": [
         "scenario.same-email-other-case",
@@ -338,7 +338,7 @@
         "dark": "img/steps-dark.png",
         "alt": "The trail one lead took: when it started, then nine steps, each with a status and a plain note.",
         "width": 496,
-        "height": 641,
+        "height": 642,
         "tall": true
       },
       "tests": [
@@ -475,7 +475,7 @@
         "file": "img/quality.png",
         "alt": "The quality test on 144 made-up leads, three runs each, with Claude Sonnet 5.5: three guarantees hold at 100 percent (no scored Cold lead sent on as Warm or Hot, 120 of 120; no spam or prompt-attack lead marked Hot, 18 of 18; every answer in the right format, 432 of 432).",
         "width": 649,
-        "height": 412
+        "height": 409
       },
       "not_in_demo": "Not in this demo: the quality report. It is a document, with every number from a real run. See the test report.",
       "tests": [
@@ -511,7 +511,7 @@
   "blockers": [],
   "source": {
     "repo": "https://github.com/hari-mg/lead-to-crm",
-    "commit": "86577ba",
+    "commit": "85d0e11",
     "files": [
       "docs/release/claude-sonnet-full/report.json",
       "docs/release/full-gptoss-low/report.json",
@@ -536,6 +536,6 @@
       "docs/shots/swap.png",
       "features.json"
     ],
-    "imported": "2026-12-22"
+    "imported": "2026-12-24"
   }
 }
