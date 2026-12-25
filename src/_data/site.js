@@ -5,7 +5,7 @@
 export default {
   name: 'Hariharan Mohan',
   title: 'Hariharan Mohan: AI developer, product and UX design',
-  role: 'AI developer: document Q&A, automation and AI apps',
+  role: 'AI developer: agents, document Q&A, automation and AI apps',
   does: 'I build AI tools from scratch and test each one before it ships. Product management and UI and UX design come with every build.',
   hire: 'To work with me, send a message on the platform where you found me.',
   fine: 'The samples use made-up data and were built to show how I work.',

@@ -1,6 +1,8 @@
 // UI review of 2026-12-18, step 1: fixes inside direction V and the site's own words, each kept as a test
 // (research/2026-12-18-design-critique.md, research/2026-12-18-copy-review.md). Runs on the preview build.
 import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { isLive } from '../scripts/records.ts';
 
 const BASE = 'http://127.0.0.1:8095';
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
@@ -10,7 +12,9 @@ async function setTheme(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
 }
 
-test('no "agents" in the role line, the page title or the description: no agent sample is live (D-59)', async ({ page }) => {
+test('"agents" in the role line, the page title or the description only while the agent sample is live (D-59)', async ({ page }) => {
+  // Sample 4 is the agent sample; if it is ever unlisted, the word has to go from the site's own words too.
+  if (isLive(JSON.parse(readFileSync('content/samples/agent-approvals/sample.json', 'utf8')))) return;
   await page.goto(BASE + '/');
   const words = [await page.locator('.view').first().innerText(), await page.title(), await page.locator('meta[name=description]').getAttribute('content')];
   for (const w of words) expect(w ?? '').not.toMatch(/\bagents?\b/i);
@@ -96,7 +100,7 @@ test('plain words: no "harness", "mock" or repeated "Caps"; the table note claim
 
 test('the role reads "AI developer" in the role line, page title and description; no "builder" anywhere on home (Hari, 2026-12-18: "Yes, option B")', async ({ page }) => {
   await page.goto(BASE + '/');
-  await expect(page.getByText('AI developer: document Q&A, automation and AI apps', { exact: true })).toBeVisible();
+  await expect(page.getByText('AI developer: agents, document Q&A, automation and AI apps', { exact: true })).toBeVisible();
   expect(await page.title()).toBe('Hariharan Mohan: AI developer, product and UX design');
   expect(await page.locator('meta[name=description]').getAttribute('content')).toBe('Hariharan Mohan, AI developer: AI samples, each designed, built and tested, with live demos and code.');
   expect(await page.content()).not.toMatch(/builder/i);
