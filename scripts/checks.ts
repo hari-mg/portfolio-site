@@ -10,6 +10,9 @@ const AjvClass = Ajv2020.default ?? Ajv2020;
 const schema = JSON.parse(readFileSync(new URL('../schema/sample.schema.json', import.meta.url), 'utf8'));
 const validate = new AjvClass({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true }).compile(schema);
 
+/** The target of a figure that was reported but had no pass mark set; only such a figure is neither Met nor Not met. */
+export const NO_TARGET = 'None set';
+
 type Guarantee = { text: string; model: string; count: number; of: number; run: string; home?: boolean };
 
 /** Schema plus the rules a schema cannot say: one home line, guarantees name the working model. */
@@ -26,6 +29,11 @@ export function validateRecord(r: any): string[] {
   if (!r.report) {
     if (guarantees.length) errors.push(`${r.slug}: guarantees need a release report to stand on`);
     return errors;
+  }
+  for (const m of r.report.marks) for (const side of [m.demo, m.working]) {
+    if (typeof side === 'string') continue;
+    if (m.target !== NO_TARGET && side.met === undefined) errors.push(`${r.slug}: mark "${m.name}" is neither met nor not met`);
+    if (m.target === NO_TARGET && side.met !== undefined) errors.push(`${r.slug}: mark "${m.name}" has no target, so it cannot be met or not met`);
   }
   const homes = guarantees.filter((g: Guarantee) => g.home);
   if (guarantees.length > 0 && homes.length !== 1) errors.push(`${r.slug}: exactly one guarantee needs home: true (found ${homes.length})`);

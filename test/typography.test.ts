@@ -30,3 +30,7 @@ test('batch 3 recheck N2: a quote that starts a block after a closing tag opens'
   assert.equal(smartQuotes("<td>Scoring</td><td>'hot' lead</td>"), '<td>Scoring</td><td>‘hot’ lead</td>');
   assert.equal(smartQuotes('<p>one</p><br>"two"'), '<p>one</p><br>“two”');
 });
+
+test('a quote after an equals sign opens (a typed command in a sample\'s ticket)', () => {
+  assert.equal(smartQuotes('<p>items="8 oz cups, case" quantity=12</p>'), '<p>items=“8 oz cups, case” quantity=12</p>');
+});

@@ -5,16 +5,19 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { adaptAgentApprovals } from './adapters/agent-approvals.ts';
 import { adaptDocQa } from './adapters/doc-qa.ts';
 import { adaptLeadToCrm } from './adapters/lead-to-crm.ts';
 import type { Read } from './adapters/common.ts';
 import { validateRecord } from './checks.ts';
 import { matRecord } from './mat.ts';
 
-const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm };
+const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals };
+// A page is named after its demo's address (SPEC.md section 3); a repo folder with another name is given here.
+const FOLDER: Record<string, string> = { 'agent-approvals': 'agent-mcp' };
 // The private working repo each import reads from, recorded as the record's source (the public copies carry no history,
 // so the imported commit exists only here).
-const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm' };
+const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp' };
 
 const args = process.argv.slice(2);
 const slug = args[0];
@@ -23,7 +26,7 @@ if (!slug || !ADAPTERS[slug]) {
   console.error(`Usage: node scripts/import.ts <${Object.keys(ADAPTERS).join('|')}> [--repo <path>] [--ref <ref>]`);
   process.exit(2);
 }
-const repo = opt('--repo') ?? join('..', 'samples', slug);
+const repo = opt('--repo') ?? join('..', 'samples', FOLDER[slug] ?? slug);
 const ref = opt('--ref') ?? 'HEAD';
 const wordsFile = join('content', 'words', `${slug}.json`);
 if (!existsSync(join(repo, '.git'))) { console.error(`${repo} is not a git repository`); process.exit(1); }

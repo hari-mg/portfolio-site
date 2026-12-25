@@ -83,6 +83,28 @@ export function pictureFingerprint(read: Read, path: string): string {
   return h.digest('hex').slice(0, 16);
 }
 
+/** The features a sample lists in docs/features.json (samples 1 and 4 write the same shape), each with the picture that
+ * shows it. One without a committed picture becomes a blocker. */
+export function sampleFeatures(read: Read, words: any, list: any[], shots: any[], shotsFile: string, images: Imported['images'], files: string[], blockers: string[]): any[] {
+  const features: any[] = [];
+  for (const f of list) {
+    const written = writtenAlt(words, f.id, read, f.shown);
+    if (written.blocker) blockers.push(written.blocker);
+    const shot = shots.find((s) => s.file === f.shown);
+    if (shot && shot.feature !== f.id) throw new Error(`${shotsFile} describes ${f.shown} for feature "${shot.feature}", but docs/features.json shows it for "${f.id}"`);
+    const image = f.shown ? picture(read, f.shown, written.alt ?? shot?.alt ?? f.feature, images) : undefined;
+    if (f.shown) files.push(f.shown);
+    if (!image) { blockers.push(`feature "${f.id}" has no committed picture (${f.shown ?? 'none named'})`); continue; }
+    const out: any = { id: f.id, feature: f.feature, benefit: f.benefit, in_demo: f.in_demo };
+    if (words.featured?.includes(f.id)) out.featured = true;
+    out.image = image;
+    if (!f.in_demo) out.not_in_demo = f.not_in_demo;
+    out.tests = f.tests;
+    features.push(out);
+  }
+  return features;
+}
+
 /** The words the site keeps for each sample (`content/words/<slug>.json`): identity, flow, problem, testing. */
 export function wordsPart(words: any) {
   const out: any = {
@@ -120,6 +142,7 @@ export function assemble(base: any, parts: { hero: Image; guarantees: any[]; rep
   r.problem = parts.words.problem;
   r.features = parts.features;
   if (parts.words.try_note) r.try_note = parts.words.try_note;
+  if (parts.words.built) r.built = parts.words.built;
   r.tested = parts.words.tested;
   r.blockers = parts.blockers;
   r.source = { repo: parts.meta.repo, commit: parts.meta.commit, files: [...new Set(parts.files)].sort(), imported: parts.meta.imported };

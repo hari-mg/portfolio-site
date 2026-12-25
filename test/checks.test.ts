@@ -210,3 +210,11 @@ test('audit S3: a fragment on a video or file is not a page anchor; ids are read
   assert.ok(t.paths.includes('/samples/x/video/demo.mp4'));
   assert.deepEqual(idsOf('<p id="a">write id="x" in text</p>'), ['a']);
 });
+
+test('rules: a result with neither Met nor Not met is allowed only on a mark with no target (sample 4)', () => {
+  const mark = (target: string) => ({ ...goodRecord, report: { ...goodRecord.report, marks: [{ name: 'Tricks that fooled it', target, demo: { value: '11 of 36 runs' }, working: { value: '1 of 36 runs' } }] } });
+  assert.deepEqual(validateRecord(mark('None set')), []);
+  assert.match(validateRecord(mark('none')).join(), /neither met nor not met/);
+  const both = mark('None set'); (both.report.marks[0].working as any).met = true;
+  assert.match(validateRecord(both).join(), /has no target/);
+});

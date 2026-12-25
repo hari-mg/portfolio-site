@@ -45,12 +45,18 @@ eleventyComputed:
 <figure class="shot"><div class="frame r-{{ s.slug }}">{{ pic(s.slug, s.hero_image, lazy=true, high=true, sizes='(max-width: 68.75em) calc(100vw - 48px), 520px', full=true, cap=544) }}</div><figcaption>{{ flow(s.flow) }}</figcaption></figure>
 </section>
 {#- Round 3: "On this page" under the hero (not on a phone), one link per section below. #}
-{%- set parts = [['problem', 'The problem'], ['does', 'What it does'], ['results', 'Test results, two models']] %}
+{%- set parts = [['problem', 'The problem']] %}{% if s.built %}{% set parts = (parts.push(['built', "How it’s built"]), parts) %}{% endif %}
+{%- set parts = (parts.push(['does', 'What it does']), parts) %}{% set parts = (parts.push(['results', 'Test results, two models']), parts) %}
 {%- if off.length %}{% set parts = (parts.push(['off', 'Built and tested, kept out of the public demo']), parts) %}{% endif %}
 {%- set parts = (parts.push(['tested', 'How it was tested']), parts) %}{% set parts = (parts.push(['try', 'Try it']), parts) %}
 <nav class="otp" aria-label="On this page"><ul role="list">{% for p in parts %}<li><a href="#{{ p[0] }}">{{ p[1] }}</a></li>{% endfor %}</ul></nav>
 
+{%- if s.built %}
+<section class="block narrow duo"><div><h2 id="problem">The problem</h2><p>{{ s.problem }}</p></div>
+<div><h2 id="built">How it’s built</h2><dl class="made">{% for b in s.built %}<dt>{{ b.name }}</dt><dd>{{ b.text }}</dd>{% endfor %}</dl></div></section>
+{%- else %}
 <section class="block narrow"><h2 id="problem">The problem</h2><p>{{ s.problem }}</p></section>
+{%- endif %}
 
 <section class="block"><h2 id="does">What it does</h2>
 {%- if featured.length %}
@@ -72,8 +78,8 @@ eleventyComputed:
 <thead><tr><th scope="col">Pass mark</th><th scope="col">Target</th><th scope="col">Demo model<span>{{ s.report.demo_model.name }}</span><span class="dt">{{ s.report.demo_model.detail }}</span></th><th scope="col" class="wk">Working model<span>{{ s.report.working_model.name }}</span><span class="dt">{{ s.report.working_model.detail }}</span></th></tr></thead>
 <tbody>
 {%- for m in s.report.marks %}
-<tr><th scope="row">{{ m.name }}</th><td>{{ m.target }}</td><td class="got" data-m="Demo model">{{ m.demo.value }}<span class="met{% if not m.demo.met %} no{% endif %}">{{ 'Met' if m.demo.met else 'Not met' }}</span></td>
-{%- if m.working == 'live demo only' %}<td data-m="Working model" class="na">Live demo only</td>{% else %}<td data-m="Working model" class="got">{{ m.working.value }}<span class="met{% if not m.working.met %} no{% endif %}">{{ 'Met' if m.working.met else 'Not met' }}</span></td>{% endif %}</tr>
+<tr><th scope="row">{{ m.name }}</th><td>{{ m.target }}</td><td class="got" data-m="Demo model">{{ m.demo.value }}{% if m.demo.met is defined %}<span class="met{% if not m.demo.met %} no{% endif %}">{{ 'Met' if m.demo.met else 'Not met' }}</span>{% endif %}</td>
+{%- if m.working == 'live demo only' %}<td data-m="Working model" class="na">Live demo only</td>{% else %}<td data-m="Working model" class="got">{{ m.working.value }}{% if m.working.met is defined %}<span class="met{% if not m.working.met %} no{% endif %}">{{ 'Met' if m.working.met else 'Not met' }}</span>{% endif %}</td>{% endif %}</tr>
 {%- endfor %}
 </tbody>
 <tfoot><tr><td colspan="4" class="imp">The same test cases on both models. The results are quoted for the working model; the demo model runs the free public demo.</td></tr></tfoot></table></div>

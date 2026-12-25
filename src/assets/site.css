@@ -252,6 +252,12 @@ picture{display:contents}
 .more .off{color:var(--soft);margin-top:8px}
 .more .off strong{color:var(--ink);font-weight:600}
 .vid{margin:0 0 12px}
+/* The problem and, where a sample gives them, a few facts on how it's built: side by side on a wide screen. */
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.made{margin:0}
+.made dt{font-weight:600}
+.made dd{margin:0 0 16px;color:var(--soft);max-width:53ch}
+.made dd:last-child{margin-bottom:0}
 .plain{padding-left:20px}
 .plain li{margin:0 0 12px}
 .try{padding-bottom:24px}
@@ -270,6 +276,7 @@ picture{display:contents}
 }
 /* up to 900px: every sample one under another; features and lists in one column */
 @media (max-width:56.25em){
+  .duo{grid-template-columns:minmax(0,1fr);gap:96px 0}
   .viewer{grid-template-columns:minmax(0,1fr)}
   .vlist{display:none}
   .js .stage{grid-template-areas:none}
@@ -324,12 +331,13 @@ picture{display:contents}
   .hero.s{padding-top:28px}
   .hero.s h1,.nf h1{font-size:2.25rem}
   .hero.s~.block{padding-top:64px}
+  .duo{row-gap:64px}
   .hero.s~.block h2{font-size:1.375rem}
   .foot .hire,.try .hire{font-size:1.375rem}
   .otp{display:none}
   .more>li>.pic{padding:8px}
   .sch{display:flex;flex-direction:column;align-items:flex-start;row-gap:4px}
-  .sch .ln{flex:0 0 16px;width:1.5px;height:16px;margin-left:20px}
+  .sch .ln{flex:0 0 16px;width:1.5px;height:16px;margin-left:20px;align-self:flex-start}
   .sch .ln::after{right:auto;top:auto;bottom:-1px;left:-4px;border-top:7px solid var(--line);border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-bottom:0}
 }
 @media (min-width:76.5em){.foot{padding-left:0;padding-right:0}}

@@ -5,7 +5,7 @@
 // doc-qa-site-report/1): one run per model (role working or demo) with its seven pass marks, and each missed question.
 // Display names for the models, the report's note and the guarantee lines (each tied to a mark) are the site's words
 // (`content/words/doc-qa.json`); a guarantee line shows only when its mark is at 100% for the working model (D-63).
-import { assemble, liveBlockers, pct, picture, readJson, sitePictures, wordsPart, writtenAlt, type Imported, type Meta, type Read } from './common.ts';
+import { assemble, liveBlockers, pct, readJson, sampleFeatures, sitePictures, wordsPart, type Imported, type Meta, type Read } from './common.ts';
 import { longDate } from '../dates.ts';
 
 const REPORT = 'docs/release/release-report.json';
@@ -212,22 +212,7 @@ export function adaptDocQa(read: Read, words: any, meta: Meta): Imported {
   const blockers = [...liveBlockers(words, report !== undefined), ...extra];
   const shots: any[] = read(SHOTS) ? readJson(read, SHOTS).shots : [];
   if (shots.length) files.push(SHOTS);
-  const features: any[] = [];
-  for (const f of readJson(read, 'docs/features.json').features as any[]) {
-    const written = writtenAlt(words, f.id, read, f.shown);
-    if (written.blocker) blockers.push(written.blocker);
-    const shot = shots.find((s) => s.file === f.shown);
-    if (shot && shot.feature !== f.id) throw new Error(`${SHOTS} describes ${f.shown} for feature "${shot.feature}", but docs/features.json shows it for "${f.id}"`);
-    const image = f.shown ? picture(read, f.shown, written.alt ?? shot?.alt ?? f.feature, images) : undefined;
-    if (f.shown) files.push(f.shown);
-    if (!image) { blockers.push(`feature "${f.id}" has no committed picture (${f.shown ?? 'none named'})`); continue; }
-    const out: any = { id: f.id, feature: f.feature, benefit: f.benefit, in_demo: f.in_demo };
-    if (words.featured?.includes(f.id)) out.featured = true;
-    out.image = image;
-    if (!f.in_demo) out.not_in_demo = f.not_in_demo;
-    out.tests = f.tests;
-    features.push(out);
-  }
+  const features = sampleFeatures(read, words, readJson(read, 'docs/features.json').features, shots, SHOTS, images, files, blockers);
   // Without a hero made for the site, the hero is the picture of the feature the words file names.
   const hero = sitePictures(read, shots, images, files) ?? features.find((f) => f.id === words.hero?.feature)?.image;
   if (!hero) throw new Error(`the hero picture names feature "${words.hero?.feature}", which has no picture`);

@@ -3,7 +3,7 @@
 // pre or textarea. Whether a quote opens or closes depends on the character before it, read across tags
 // (audit M2: "<b>Brightnook</b>'s" and a quote just after "</a>").
 
-const OPENS_AFTER = /[\s([—–-]/;
+const OPENS_AFTER = /[\s([=—–-]/;
 const RAW = /^<(script|style|code|pre|textarea)\b/i;
 // Batch 3 recheck N2: a block tag (opening or closing) or a line break starts a new run, so a quote after it opens.
 const BLOCK = /^<\/?(p|li|td|th|h[1-6]|div|figcaption|dt|dd|blockquote|section|article|header|footer|main|nav|ul|ol|table|tr|br)\b/i;

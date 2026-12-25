@@ -3,7 +3,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const BASE = 'http://127.0.0.1:8095';
-const SAMPLES = ['/samples/doc-qa/', '/samples/lead-to-crm/'];
+const SAMPLES = ['/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/'];
 
 /** Characters on each line of an element's text, from where the browser put each character. */
 async function lineLengths(page: Page, selector: string): Promise<{ text: string; chars: number }[]> {

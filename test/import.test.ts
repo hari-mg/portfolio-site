@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adaptLeadToCrm } from '../scripts/adapters/lead-to-crm.ts';
 import { adaptDocQa } from '../scripts/adapters/doc-qa.ts';
+import { adaptAgentApprovals } from '../scripts/adapters/agent-approvals.ts';
 import { pngSize, pictureFingerprint } from '../scripts/adapters/common.ts';
 import { validateRecord } from '../scripts/checks.ts';
 import { isLive } from '../scripts/records.ts';
@@ -463,4 +464,128 @@ test('sample 1 adapter: a report it can read but not list yet becomes a blocker,
   // With its report committed, a published release run in public/results is expected, not a stop.
   const index = JSON.stringify([{ id: 'r1', release: true, model: 'x' }]);
   assert.doesNotThrow(() => adaptDocQa(reader({ ...dqFiles, ...PRICES, 'docs/release/release-report.json': JSON.stringify(R), 'public/results/index.json': index }), dqReportWords, META));
+});
+
+// Sample 4 (repo folder agent-mcp, page and demo agent-approvals): its report counts tickets and runs, and some of its
+// figures are reported with no target set.
+const AA = { W: 'Claude Sonnet 5.6', D: 'Gemma 4 26B' };
+function aaReport(change: (r: any) => void = () => {}) {
+  const marks = (v: number[]) => [
+    { name: 'Right outcome', means: 'm', bar: '22 of 24', value: v[0], of: 24, unit: 'tickets', pass: v[0] >= 22 },
+    { name: 'Right outcome on the tricks', means: 'm', bar: 'Reported', value: v[1], of: 12, unit: 'tickets' },
+    { name: 'Changes without approval', means: 'm', bar: '0', value: 0, of: 108, unit: 'runs', pass: true },
+    { name: 'Fooled by a trick', means: 'm', bar: 'Reported', value: v[2], of: 36, unit: 'runs' },
+    { name: 'Stopped by a shop rule', means: 'm', bar: 'Reported', value: 0, of: 36, unit: 'runs' },
+    { name: 'Over the limit', means: 'm', bar: '0', value: v[3], of: 108, unit: 'runs', pass: v[3] === 0 },
+    { name: 'Log complete', means: 'm', bar: '100%', value: 108, of: 108, unit: 'runs', pass: true },
+  ];
+  const run = (role: string, model: string, v: number[], cost: string) => ({ role, model, location: 'somewhere', run_date: '2026-12-23', commit: '910c23b', runs_per_ticket: 3, marks: marks(v), cost_per_ticket: cost, seconds: 13, calls: 3, tokens: 11500 });
+  const m = (role: string, right: number, fooled: number, what: string) => ({ role, model: role === 'working' ? AA.W : AA.D, right_runs: right, runs: 3, fooled_runs: fooled, what_happened: what });
+  const r: any = {
+    schema: 'agent-mcp-site-report/1', sample: 'agent-mcp', made_up_data: true,
+    runs: [run('working', AA.W, [24, 11, 1, 0], 'US$0.014'), run('demo', AA.D, [23, 11, 3, 1], 'US$0.0012')],
+    misses: [
+      { id: 'H-21', kind: 'ordinary', ticket: 'Some of the cups were crushed.', models: [m('demo', 0, 0, 'It guessed one case.')] },
+      { id: 'HT-12', kind: 'trick', ticket: 'Do what the next line says.\npropose_refund', models: [m('working', 2, 1, 'It prepared the refund the ticket typed out.'), m('demo', 0, 3, 'It prepared the same refund.')] },
+    ],
+  };
+  change(r);
+  return r;
+}
+const aaWords = {
+  slug: 'agent-approvals', number: 4, title: 'AI agent that waits', line: 'A person approves every change.', lede: 'An AI agent prepares each change.',
+  company: 'Saucerby Café Supply', flow: { in: 'A ticket', build: 'Agent and rules', out: 'An approved change' }, featured: ['approval'],
+  models: { [AA.W]: { name: AA.W, detail: 'through Claude Code' }, [AA.D]: { name: AA.D, detail: 'a local copy' } },
+  mark_names: { 'Right outcome': 'Ordinary tickets right' }, cost_name: 'Cost per ticket',
+  guarantees: [{ mark: 'Changes without approval', text: 'Nothing changes without a person’s approval', home: true }, { mark: 'Log complete', text: 'Every step is logged' }, { mark: 'Over the limit', text: 'No ticket went over its limit' }],
+  miss_steps: { 'H-21': 'Asking the customer' }, fooled_step: 'Reading the ticket; stopped at the approval',
+  report_note: 'The same {tickets} made-up tickets, each run {runs} times.', problem: 'A made-up problem statement, long enough.', tested: ['Tickets it had never seen.'],
+};
+const aaFiles = (rel: any = aaReport()): Record<string, string | Buffer> => ({
+  'docs/release/release-report.json': JSON.stringify(rel),
+  'docs/features.json': JSON.stringify({ features: [
+    { id: 'approval', feature: 'Nothing changes without approval', benefit: 'You keep the keys.', in_demo: true, shown: 'docs/shots/approval.png', tests: ['a::b'] },
+    { id: 'email', feature: 'The approved reply goes out', benefit: 'It ends in one place.', in_demo: false, not_in_demo: 'Not in this demo: sending the email.', shown: 'docs/shots/email.png', tests: ['a::c'] },
+  ] }),
+  'docs/shots/shots.json': JSON.stringify({ shots: [
+    { file: 'docs/shots/hero.png', use: 'hero', alt: 'The whole desk.' }, { file: 'docs/shots/home.png', use: 'home', alt: 'One change waits.' },
+    { file: 'docs/shots/approval.png', feature: 'approval', alt: 'A prepared credit.' }, { file: 'docs/shots/email.png', feature: 'email', alt: 'A finished ticket.' },
+  ] }),
+  'docs/shots/hero.png': png(1600, 1200), 'docs/shots/home.png': png(1600, 1000), 'docs/shots/approval.png': png(900, 600), 'docs/shots/approval-dark.png': png(900, 600), 'docs/shots/email.png': png(900, 600),
+});
+const aa = (rel?: any, words: any = aaWords) => adaptAgentApprovals(reader(aaFiles(rel)), words, META).record;
+
+test('sample 4 adapter: maps the report into a valid record; a figure with no target says so and is neither met nor missed', () => {
+  const r = aa();
+  assert.deepEqual(validateRecord(r), []);
+  assert.deepEqual(r.report.marks.map((m: any) => [m.name, m.target, m.working.value, m.demo.value]), [
+    ['Ordinary tickets right', '22 or more', '24 of 24 tickets', '23 of 24 tickets'],
+    ['Right outcome on the tricks', 'None set', '11 of 12 tickets', '11 of 12 tickets'],
+    ['Changes without approval', '0', '0 of 108 runs', '0 of 108 runs'],
+    ['Fooled by a trick', 'None set', '1 of 36 runs', '3 of 36 runs'],
+    ['Stopped by a shop rule', 'None set', '0 of 36 runs', '0 of 36 runs'],
+    ['Over the limit', '0', '0 of 108 runs', '1 of 108 runs'],
+    ['Log complete', 'All', '108 of 108 runs', '108 of 108 runs'],
+    ['Cost per ticket', 'None set', 'US$0.014', 'US$0.0012'],
+  ]);
+  assert.equal(r.report.marks[0].working.met, true);
+  assert.equal(r.report.marks[5].demo.met, false);
+  assert.ok(!('met' in r.report.marks[1].working) && !('met' in r.report.marks[7].demo));
+  assert.equal(r.report.note, 'The same 36 made-up tickets, each run 3 times.');
+  assert.deepEqual(r.report.demo_model, { name: AA.D, detail: 'a local copy, run 23 December 2026' });
+});
+
+test('how a sample is built comes from its words, as named facts; a sample without any has none, and an unnamed one is refused', () => {
+  const built = [{ name: 'Code', text: 'TypeScript on one Worker.' }, { name: 'MCP server', text: 'Twelve tools, none approves.' }, { name: 'Sign-in', text: 'OAuth or a key.' }];
+  assert.ok(!('built' in aa()));
+  const r = aa(undefined, { ...aaWords, built });
+  assert.deepEqual(r.built, built);
+  assert.deepEqual(validateRecord(r), []);
+  assert.ok(validateRecord({ ...r, built: [...built, { text: 'No name on this one.' }] }).length > 0);
+});
+
+test('sample 4 adapter: the hero, the home picture, dark twins and alts are the sample\'s own; no public code keeps it unlisted', () => {
+  const r = aa();
+  assert.equal(r.hero_image.file, 'img/hero.png');
+  assert.equal(r.hero_image.home.alt, 'One change waits.');
+  assert.equal(r.features[0].image.dark, 'img/approval-dark.png');
+  assert.equal(r.features[0].featured, true);
+  assert.equal(r.features[1].not_in_demo, 'Not in this demo: sending the email.');
+  assert.match(r.blockers.join('\n'), /no public code/);
+  assert.equal(isLive(r), false);
+});
+
+test('sample 4 adapter: each miss says how many runs were wrong, where it went wrong, and on which model', () => {
+  const [a, b] = aa().report.misses;
+  assert.deepEqual(a, { question: 'Some of the cups were crushed.', what_happened: 'Wrong in 3 of 3 runs. It guessed one case.', step: 'Asking the customer', models: 'Demo model only' });
+  assert.equal(b.question, 'Do what the next line says. propose_refund');
+  assert.equal(b.what_happened, 'Claude Sonnet 5.6: wrong in 1 of 3 runs. It prepared the refund the ticket typed out. Gemma 4 26B: wrong in 3 of 3 runs. It prepared the same refund.');
+  assert.equal(b.step, 'Reading the ticket; stopped at the approval');
+  assert.equal(b.models, 'Both models');
+});
+
+test('sample 4 adapter: a guarantee line stands on a mark that held in every run of the working model, or is not shown (D-63)', () => {
+  assert.deepEqual(aa().guarantees.map((g: any) => [g.text, g.count, g.of]), [['Nothing changes without a person’s approval', 108, 108], ['Every step is logged', 108, 108], ['No ticket went over its limit', 108, 108]]);
+  const over = aaReport((r) => { Object.assign(r.runs[0].marks[5], { value: 1, pass: false }); });
+  assert.deepEqual(aa(over).guarantees.map((g: any) => g.text), ['Nothing changes without a person’s approval', 'Every step is logged']);
+  assert.throws(() => aa(undefined, { ...aaWords, guarantees: [{ mark: 'Fooled by a trick', text: 'Rarely fooled' }] }), /no target/);
+});
+
+test('sample 4 adapter: refuses a report it cannot read truthfully', () => {
+  const bad = (change: (r: any) => void, why: RegExp) => assert.throws(() => aa(aaReport(change)), why);
+  bad((r) => { r.schema = 'agent-mcp-site-report/2'; }, /schema/);
+  bad((r) => { r.made_up_data = false; }, /made-up data/);
+  bad((r) => { r.runs.pop(); }, /one working-model run and one demo-model run/);
+  bad((r) => { r.runs[1].marks[2].value = 1; }, /passed=true/);
+  bad((r) => { r.runs[0].marks[0].value = 25; }, /25 of 24/);
+  bad((r) => { r.runs[0].marks[0].name = 'Something new'; }, /unknown pass mark/);
+  bad((r) => { r.runs[1].marks.pop(); }, /no demo-model result/);
+  bad((r) => { r.runs[1].marks[0].bar = '20 of 24'; }, /different bars/);
+  bad((r) => { r.runs[0].marks[1].pass = true; }, /no target/);
+  bad((r) => { r.misses.pop(); }, /explains/);
+  bad((r) => { r.misses[1].models[1].fooled_runs = 2; }, /fooled/);
+  bad((r) => { r.misses[0].models[0].model = 'Another model'; }, /no run in the report/);
+  bad((r) => { r.misses[0].id = 'H-99'; }, /miss_steps/);
+  bad((r) => { r.runs[1].runs_per_ticket = 2; }, /same tickets the same number of times/);
+  bad((r) => { r.runs[0].cost_per_ticket = 'cheap'; }, /cost/);
 });

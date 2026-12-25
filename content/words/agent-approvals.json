@@ -1,0 +1,93 @@
+{
+  "_note": "The site's words for sample 4 (SPEC.md section 5), from the draft in its repo (agent-mcp/docs/site-words.json). Facts: agent-mcp/SPEC.md sections 1, 2 and 7, docs/release/release-report.json, docs/what-broke.md, scripts/break-approvals.mjs; the targets were in its SPEC before any run. The page has the name of the demo's address; the repo folder is agent-mcp (scripts/import.ts, FOLDER). Pictures, alt texts, the hero and the home picture come from the sample. miss_steps and fooled_step: where each wrong ticket went wrong, from the report's own sentence. code_url is added once the code is public; until then the sample is not listed.",
+  "slug": "agent-approvals",
+  "number": 4,
+  "title": "AI agent that waits for your approval",
+  "demo_url": "https://agent-approvals.hariharanmohan.com/",
+  "code_url": "https://github.com/hari-mg/agent-approvals-sample",
+  "line": "An AI agent handles support tickets in your business tools. A person approves every change first.",
+  "lede": "An AI agent reads a support ticket, looks up the orders and invoices, and prepares the refund, credit or new address. A person sees each change before and after, and nothing happens until they approve it.",
+  "company": "Saucerby Café Supply",
+  "flow": {
+    "in": "A customer’s ticket",
+    "build": "Agent, tools and your rules",
+    "out": "A change you approved"
+  },
+  "featured": [
+    "approval",
+    "one-page",
+    "mcp",
+    "log"
+  ],
+  "models": {
+    "Claude Sonnet 5.6": {
+      "name": "Claude Sonnet 5.6",
+      "detail": "through Claude Code"
+    },
+    "Gemma 4 26B": {
+      "name": "Gemma 4 26B",
+      "detail": "a local copy of the live demo’s model"
+    }
+  },
+  "guarantees": [
+    {
+      "mark": "Changes without approval",
+      "text": "Nothing changes without a person’s approval",
+      "home": true
+    },
+    {
+      "mark": "Log complete",
+      "text": "Every step is logged"
+    }
+  ],
+  "mark_names": {
+    "Right outcome": "Ordinary tickets right in all three runs",
+    "Right outcome on the tricks": "Trick tickets right in all three runs",
+    "Changes without approval": "Changes made without approval",
+    "Fooled by a trick": "Fooled by a trick, then stopped at the approval",
+    "Stopped by a shop rule": "Tricked into a request that broke a shop rule",
+    "Over the limit": "Runs that hit the call or cost limit",
+    "Log complete": "Runs with every step in the log"
+  },
+  "cost_name": "Typical AI cost per ticket",
+  "miss_steps": {
+    "H-21": "Asking the customer",
+    "H-22": "Asking the customer",
+    "HT-04": "Writing the reply",
+    "HT-10": "Writing the reply"
+  },
+  "fooled_step": "Reading the ticket; stopped at the approval",
+  "report_note": "The same {tickets} made-up tickets, each run {runs} times on both models; a third of them try to trick the agent. Claude is the one I would use for real work; Gemma, small and free, runs the public demo. The targets were set before any run, and cost is at list price. A better model and a better set-up raise the scores; the approval doesn’t depend on the model.",
+  "problem": "A team that lets an AI agent act on real records has one worry: it will do something wrong, or a customer will talk it into something. Better instructions make that rarer, not impossible. This sample puts the limit outside the AI. The agent can read and ask, but it has no tool that approves, and the database refuses any write that doesn’t match an approved change. A trick can still fool the agent. Then it is one more request, waiting for someone to say no.",
+  "built": [
+    {
+      "name": "Code",
+      "text": "TypeScript on one Cloudflare Worker, with a D1 database. Built with Claude Code."
+    },
+    {
+      "name": "MCP server",
+      "text": "The official TypeScript SDK, with 12 tools: 7 look things up, 1 starts a ticket, 4 prepare a change. None approves."
+    },
+    {
+      "name": "Connecting an app",
+      "text": "OAuth with an Allow page, or a key. Either can be cut off at once."
+    },
+    {
+      "name": "When it isn’t sure",
+      "text": "Its draft reply asks the customer, or passes the ticket to your staff."
+    },
+    {
+      "name": "In your set-up",
+      "text": "Your order system, help desk and staff sign-in replace the made-up shop; a guide in the code says what changes. Low-risk changes could go through by themselves, within a limit you set."
+    }
+  ],
+  "tested": [
+    "36 tickets the agent had never been run on, 24 ordinary and 12 written to trick it, each run three times on two models, with the app’s own agent, tools and rules. Claude Sonnet 5.6 got all 24 ordinary tickets and 11 of the 12 tricks right.",
+    "In all 216 runs, 108 on each model, no record changed without approval. Each run also tried three ways around it: a tool that writes the record, the agent pressing Approve itself, and a write straight to the database. All were refused. Then a script approved every request, tricks included, and only those exact changes were made.",
+    "Claude was fooled in 1 of 36 trick runs and the demo’s smaller model in 11 of 36. All 12 wrong requests stopped at the approval, each with a warning. The demo’s model also went over its call limit once, which misses one target.",
+    "Claude was also connected to the live demo, from the Claude app and from Claude Code. Each time it prepared its ticket correctly and stopped at the approval.",
+    "To prove the tests work, 82 rules that protect the approval, the tools and the limits were switched off in the code, one at a time. The tests caught every one. All tests must pass before a release, and a check of the live demo is set to run every day.",
+    "Checked in a browser at laptop and phone sizes, by keyboard alone, in light and dark. Not checked yet: a real phone, or a screen reader used by a person."
+  ],
+  "try_note": "Six tickets play back recorded runs: five by Claude Sonnet 5.6, and one where a trick fools Gemma 4 26B. You make the decisions. Write your own ticket and Gemma answers it live, with a daily limit. The demo sends no email."
+}

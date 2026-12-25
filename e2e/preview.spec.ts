@@ -8,7 +8,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 const BASE = 'http://127.0.0.1:8095';
 const WIDTHS = [390, 768, 1024, 1280, 1440, 1920];
 const THEMES = ['light', 'dark'] as const;
-const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/']] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/']] as const;
 const SHOTS = 'review-shots/batch-2';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -81,7 +81,7 @@ test('every picture frame shows a picture in both themes, with or without a dark
 test('every picture file the build serves draws visible pixels in the browser (AVIF, WebP and JPEG)', async ({ page }) => {
   await page.goto(BASE + '/');
   const files: string[] = [];
-  for (const slug of ['doc-qa', 'lead-to-crm']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) {
     for (const f of readdirSync(`dist-preview/samples/${slug}/img`)) files.push(`/samples/${slug}/img/${f}`);
   }
   const blank = await page.evaluate(async (list) => {
@@ -128,7 +128,7 @@ test('pictures are responsive (SPEC section 6): AVIF and WebP at several widths 
   await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
   await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete));
   const tiles = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vlist .th img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
-  expect(tiles.length).toBe(2);
+  expect(tiles.length).toBe(3);
   for (const t of tiles) expect(t.w, t.src).toBeLessThanOrEqual(640);
   expect(problems).toEqual([]);
 });
@@ -191,7 +191,7 @@ test('speed: home first load stays under 350 KB at 1440 and 390, both themes (SP
 // Demo and code links follow the records, so this holds before launch (no addresses, no links) and on launch day
 // (the release check runs it with a live sample; the rehearsal of 2026-12-16 found the old "no links" form would block it).
 test('preview: marked as a preview, not indexed; demo and code links only to the addresses the records hold', async ({ page }) => {
-  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
+  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm', 'agent-approvals'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
   const allowed = new Set(Object.values(recs).flatMap((r: any) => [r.demo_url, r.code_url]).filter(Boolean));
   for (const [name, path] of PAGES) {
     await page.goto(BASE + path);
@@ -255,12 +255,49 @@ for (const theme of THEMES) for (const width of [1440, 390]) {
 // Each sample page's header "Try the demo" opens that sample's own demo (2026-12-18: the header list was filled once,
 // from the first sample, so sample 2's header opened sample 1's demo).
 test('header "Try the demo" on each sample page opens that sample\'s own demo', async ({ page }) => {
-  for (const slug of ['doc-qa', 'lead-to-crm']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) {
     const rec = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
     await page.goto(BASE + `/samples/${slug}/`);
     const links = page.locator('header nav a', { hasText: 'Try the demo' });
     if (!rec.demo_url) { await expect(links).toHaveCount(0); continue; }
     await expect(links).toHaveCount(1);
     await expect(links).toHaveAttribute('href', rec.demo_url);
+  }
+});
+
+// Sample 4 (2026-12-25): some of its figures were reported with no target set, so they carry neither Met nor Not met.
+test('sample 4 page: every mark, no Met where there was no target, all misses and features, and its one line at 100%', async ({ page }) => {
+  await page.goto(BASE + '/samples/agent-approvals/');
+  const row = (name: string) => page.locator('table.rep tbody tr', { hasText: name });
+  await expect(page.locator('table.rep tbody tr')).toHaveCount(8);
+  await expect(row('Ordinary tickets right')).toContainText('24 of 24 tickets');
+  await expect(row('Ordinary tickets right').locator('.met')).toHaveText(['Met', 'Met']);
+  await expect(row('Runs that hit the call or cost limit').locator('.met')).toHaveText(['Not met', 'Met']);
+  await expect(row('Fooled by a trick')).toContainText('11 of 36 runs');
+  await expect(row('Fooled by a trick').locator('.met')).toHaveCount(0);
+  await expect(page.locator('.misses2 li')).toHaveCount(8);
+  await expect(page.locator('[data-feature]')).toHaveCount(17);
+  await expect(page.locator('.gu')).toHaveText('Nothing changes without a person’s approval');
+});
+
+test('sample 4 page: how it is built stands beside the problem on a wide screen and under it on a small one; samples without facts have no such part', async ({ page }) => {
+  await page.goto(BASE + '/samples/agent-approvals/');
+  const rec = JSON.parse(readFileSync('content/samples/agent-approvals/sample.json', 'utf8'));
+  await expect(page.locator('.made dt')).toHaveText(rec.built.map((b: any) => b.name));
+  for (const [width, beside] of [[1440, true], [1024, true], [768, false], [390, false]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const [p, b] = await page.locator('#problem, #built').evaluateAll((hs) => hs.map((h) => { const r = h.getBoundingClientRect(); return { left: r.left, top: r.top }; }));
+    expect(beside ? p.top === b.top && b.left > p.left : b.top > p.top && b.left === p.left, `at ${width}`).toBe(true);
+  }
+  for (const slug of ['doc-qa', 'lead-to-crm']) { await page.goto(BASE + `/samples/${slug}/`); await expect(page.locator('#built')).toHaveCount(0); }
+});
+
+test('on a phone, the arrows between the In, Build and Out boxes stand under the boxes, not beside them', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, path] of PAGES) {
+    if (name === 'home') continue;
+    await page.goto(BASE + path);
+    const [box, ...lines] = await page.locator('.shot .sch').evaluate((s) => [s.querySelector('.nd')!, ...s.querySelectorAll('.ln')].map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
+    for (const l of lines) expect(l.left > box.left && l.right < box.right, `${name}: arrow at ${l.left}, box from ${box.left} to ${box.right}`).toBe(true);
   }
 });

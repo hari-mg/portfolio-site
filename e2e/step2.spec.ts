@@ -15,7 +15,7 @@ const px = (page: Page, sel: string, prop: string) => page.locator(sel).first().
 test('home sample: number, title linking to the case study, one line, ticked line, demo and case study links', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(PREVIEW + '/');
-  for (const slug of ['doc-qa', 'lead-to-crm']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) {
     const t = page.locator(`#sample-${slug}.vp`);
     await expect(t.locator('.no')).toHaveText(/^Sample \d$/);
     await expect(t.getByRole('heading', { level: 3 }).getByRole('link')).toHaveAttribute('href', `/samples/${slug}/`);
@@ -40,7 +40,7 @@ test('home sample pictures are shown whole in both themes, never cropped beyond 
       return { src: i.src.split('/').pop(), whole: fit === 'contain' || Math.abs(b.width / b.height - r) / r < 0.02, inside: b.left >= fr.left - 1 && b.right <= fr.right + 1 && b.top >= fr.top - 1 && b.bottom <= fr.bottom + 1 };
     }));
     // A laptop shows the chosen sample; below 900 px every sample shows, one under another.
-    expect(shown.length, `${theme} ${width}`).toBe(width > 900 ? 1 : 2);
+    expect(shown.length, `${theme} ${width}`).toBe(width > 900 ? 1 : 3);
     for (const s of shown) { expect(s.whole, `${theme} ${width} ${s.src}`).toBe(true); expect(s.inside, `${theme} ${width} ${s.src}`).toBe(true); }
   }
 });
@@ -102,10 +102,11 @@ test('eight samples: the viewer stays, with the four facts and "See the samples"
 });
 
 test('sample page order: the problem, what it does, then the results; the misses folded into one closed row with their count (F2)', async ({ page }) => {
-  for (const slug of ['doc-qa', 'lead-to-crm']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) {
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     const h2 = await page.locator('main h2').allInnerTexts();
-    expect(h2.slice(0, 3), slug).toEqual(['The problem', 'What it does', 'Test results, two models']);
+    const built = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8')).built ? ['How it’s built'] : [];
+    expect(h2.slice(0, 3 + built.length), slug).toEqual(['The problem', ...built, 'What it does', 'Test results, two models']);
     const n = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8')).report.misses.length;
     const fold = page.locator('.report details.mx');
     await expect(fold).toHaveCount(1);
