@@ -59,7 +59,7 @@ test('the sample label band is navy in light and dark sky in dark, never the bri
 
 test('the In, Build, Out boxes share one height and one top on a laptop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const path of ['/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/']) {
+  for (const path of ['/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/', '/samples/booking-assistant/']) {
     await page.goto(BASE + path);
     const boxes = await page.locator('.shot .sch .nd').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height) }; }));
     expect(boxes.length, path).toBe(3);
@@ -85,7 +85,7 @@ test('two-digit miss numbers do not hang left of the section edge', async ({ pag
 });
 
 test('plain words: no "harness", "mock" or repeated "Caps"; the table note claims no improvement on every row', async ({ page }) => {
-  for (const path of ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/']) {
+  for (const path of ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/', '/samples/booking-assistant/']) {
     await page.goto(BASE + path);
     // The site's own words only: sample feature headings come from each sample's repo (step 3 of the review).
     const text = path === '/' ? await page.locator('body').innerText() : (await page.locator('.report').innerText()) + (await page.locator('body > footer').innerText());

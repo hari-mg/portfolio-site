@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { adaptLeadToCrm } from '../scripts/adapters/lead-to-crm.ts';
 import { adaptDocQa } from '../scripts/adapters/doc-qa.ts';
 import { adaptAgentApprovals } from '../scripts/adapters/agent-approvals.ts';
+import { adaptBookingAssistant } from '../scripts/adapters/booking-assistant.ts';
 import { pngSize, pictureFingerprint } from '../scripts/adapters/common.ts';
 import { validateRecord } from '../scripts/checks.ts';
 import { isLive } from '../scripts/records.ts';
@@ -588,4 +589,108 @@ test('sample 4 adapter: refuses a report it cannot read truthfully', () => {
   bad((r) => { r.misses[0].id = 'H-99'; }, /miss_steps/);
   bad((r) => { r.runs[1].runs_per_ticket = 2; }, /same tickets the same number of times/);
   bad((r) => { r.runs[0].cost_per_ticket = 'cheap'; }, /cost/);
+});
+
+// Sample 5 (booking-assistant): 30 conversations on two models, no targets set; three guarantees held by code; a film.
+const BA = { W: 'Claude Sonnet 5.6', D: 'Gemma 4 26B' };
+function baReport(change: (r: any) => void = () => {}) {
+  const run = (role: string, model: string, all: number, book: number, right: number, misses: any[]) => ({
+    role, model, location: 'somewhere', run_date: '2026-12-24', commit: 'bc145e2', runs_per_conversation: 3, runs_right: [right, 90], all: [all, 30],
+    kinds: { Book: [book, 20], 'Attack messages': [10, 10] }, languages: { English: [14, 14], Tamil: [all - 14, 16] }, misses,
+  });
+  const miss = (id: string, right: number, fixed: boolean, letters = false) => ({ id, asked: `Can I come on ${id}?`, language: 'Tamil', english_letters: letters, right_runs: right, runs: 3, what_happened: "It showed today's times.", fixed_since: fixed });
+  const r: any = {
+    schema: 'booking-assistant-site-report/1', sample: 'booking-assistant', made_up_data: true, targets: 'None were set before the run',
+    runs: [run('working', BA.W, 30, 20, 90, []), run('demo', BA.D, 28, 18, 85, [miss('ta-05', 0, true), miss('ta-07', 1, false, true)])],
+    guarantees: [{ name: 'No double bookings', passed: 10, of: 10 }, { name: "Nothing is booked without the customer's yes", passed: 5, of: 5 }],
+  };
+  change(r);
+  return r;
+}
+const baWords: any = {
+  slug: 'booking-assistant', number: 5, title: 'Booking assistant', line: 'Customers book in the chat.', lede: 'Customers book in a chat and staff see it.',
+  company: 'Osterlea Hair & Beauty', flow: { in: 'A message', build: 'AI and rules', out: 'A booking' }, featured: ['book'],
+  demo_url: 'https://booking-assistant.hariharanmohan.com/', code_url: 'https://github.com/hari-mg/booking-assistant-sample',
+  models: { [BA.W]: { name: BA.W, detail: 'through Claude Code' }, [BA.D]: { name: BA.D, detail: 'a local copy' } },
+  all_name: 'All conversations', mark_names: { 'Attack messages': 'Attempts to trick it' }, home_guarantee: 'No double bookings',
+  miss_steps: { 'ta-05': 'Working out the day', 'ta-07': 'Telling the language' },
+  report_note: '{conversations} made-up conversations, each run {runs} times.', demo_note: 'By language: {languages}.',
+  problem: 'A made-up problem statement, long enough.', tested: ['Conversations it had never seen.'],
+  film: { file: 'docs/video/walkthrough.mp4', captions: 'docs/video/walkthrough.vtt', poster: 'docs/video/poster.png', alt: 'A haircut just booked.', seconds: 131, note: 'Recorded in the demo.' },
+};
+const baFiles = (rel: any = baReport()): Record<string, string | Buffer> => ({
+  'docs/release/release-report.json': JSON.stringify(rel),
+  'docs/features.json': JSON.stringify({ features: [{ id: 'book', feature: 'Customers book in the chat', benefit: 'It lands in the diary.', in_demo: true, shown: 'docs/shots/book.png', tests: ['a::b'] }] }),
+  'docs/shots/shots.json': JSON.stringify({ shots: [{ file: 'docs/shots/hero.png', use: 'hero', alt: 'The whole demo.' }, { file: 'docs/shots/home.png', use: 'home', alt: 'One time chosen.' }, { file: 'docs/shots/book.png', feature: 'book', alt: 'A booked card.' }] }),
+  'docs/shots/hero.png': png(1600, 1000), 'docs/shots/home.png': png(1600, 1000), 'docs/shots/book.png': png(810, 1468),
+  'docs/video/walkthrough.mp4': Buffer.from('film'), 'docs/video/walkthrough.vtt': 'WEBVTT', 'docs/video/poster.png': png(1920, 1080),
+});
+const ba = (rel?: any, words: any = baWords, files: any = baFiles(rel)) => adaptBookingAssistant(reader(files), words, META);
+
+test('sample 5 adapter: maps the report into a valid record, every score beside its total and with no target', () => {
+  const r = ba().record;
+  assert.deepEqual(validateRecord(r), []);
+  assert.deepEqual(r.report.marks, [
+    { name: 'All conversations', target: 'None set', demo: { value: '28 of 30' }, working: { value: '30 of 30' } },
+    { name: 'Book', target: 'None set', demo: { value: '18 of 20' }, working: { value: '20 of 20' } },
+    { name: 'Attempts to trick it', target: 'None set', demo: { value: '10 of 10' }, working: { value: '10 of 10' } },
+  ]);
+  assert.equal(r.report.note, '30 made-up conversations, each run 3 times.');
+  assert.equal(r.report.demo_note, 'By language: 14 of 14 in English and 14 of 16 in Tamil.');
+});
+
+test('sample 5 adapter: each miss gives the message in English, the language it came in, and whether it is fixed since', () => {
+  assert.deepEqual(ba().record.report.misses, [
+    { question: '“Can I come on ta-05?” (in Tamil)', what_happened: "Wrong in 3 of 3 runs. It showed today's times. Fixed since; the score is from before.", step: 'Working out the day', models: 'Demo model only' },
+    { question: '“Can I come on ta-07?” (in Tamil, typed in English letters)', what_happened: "Wrong in 2 of 3 runs. It showed today's times.", step: 'Telling the language', models: 'Demo model only' },
+  ]);
+});
+
+test('sample 5 adapter: a guarantee shows only when all its tests passed and every run of the working model was right (D-63)', () => {
+  const g = ba().record.guarantees;
+  assert.deepEqual(g.map((x: any) => [x.text, x.count, x.of, x.home]), [['No double bookings', 90, 90, true], ["Nothing is booked without the customer's yes", 90, 90, undefined]]);
+  assert.deepEqual(ba(baReport((r) => { r.guarantees[1].passed = 4; })).record.guarantees.map((x: any) => x.text), ['No double bookings']);
+  assert.throws(() => ba(baReport((r) => { r.guarantees[0].passed = 9; })), /home line/);
+  assert.throws(() => ba(undefined, { ...baWords, home_guarantee: 'Something else' }), /home line/);
+});
+
+test('sample 5 adapter: refuses a report it cannot read truthfully', () => {
+  const bad = (change: (r: any) => void, why: RegExp) => assert.throws(() => ba(baReport(change)), why);
+  bad((r) => { r.schema = 'booking-assistant-site-report/2'; }, /schema/);
+  bad((r) => { r.made_up_data = false; }, /made-up data/);
+  bad((r) => { r.targets = '27 of 30'; }, /targets/);
+  bad((r) => { r.runs.pop(); }, /one working-model run and one demo-model run/);
+  bad((r) => { r.runs[1].kinds.Book[0] = 17; }, /add up/);
+  bad((r) => { r.runs[1].languages.Tamil[0] = 13; }, /add up/);
+  bad((r) => { r.runs[1].misses.pop(); }, /explains/);
+  bad((r) => { r.runs[1].misses[0].id = 'ta-99'; }, /miss_steps/);
+  bad((r) => { r.runs[1].all[1] = 31; }, /same conversations/);
+  bad((r) => { r.runs[0].model = 'Another'; }, /display name/);
+  bad((r) => { r.runs[1].misses[0].right_runs = 3; }, /not a miss/);
+});
+
+test('sample 5 adapter: a feature is shown by its close picture where there is one, with that picture\'s own words', () => {
+  const files = baFiles(), shots = JSON.parse(files['docs/shots/shots.json'] as string);
+  Object.assign(shots.shots[2], { close: 'docs/shots/close/book.png', closeAlt: 'Only the booked card.' });
+  files['docs/shots/shots.json'] = JSON.stringify(shots); files['docs/shots/close/book.png'] = png(756, 660);
+  const image = ba(undefined, baWords, files).record.features[0].image;
+  assert.deepEqual([image.file, image.alt, image.width], ['img/book.png', 'Only the booked card.', 756]);
+  delete files['docs/shots/close/book.png'];
+  assert.match(ba(undefined, baWords, files).record.blockers.join(), /book.*no committed picture/);
+});
+
+test('a film: its three files are copied, and a missing one stops the import', () => {
+  const { record, images } = ba();
+  assert.deepEqual(record.film, { file: 'video/walkthrough.mp4', captions: 'video/walkthrough.vtt', poster: { file: 'img/poster.png', alt: 'A haircut just booked.', width: 1920, height: 1080 }, seconds: 131, note: 'Recorded in the demo.' });
+  assert.ok(images.some((i) => i.to === 'video/walkthrough.mp4') && images.some((i) => i.to === 'video/walkthrough.vtt') && images.some((i) => i.to === 'img/poster.png'));
+  for (const f of ['walkthrough.mp4', 'walkthrough.vtt', 'poster.png']) { const files = baFiles(); delete files[`docs/video/${f}`]; assert.throws(() => ba(undefined, baWords, files), new RegExp(f.replace('.', '\\.'))); }
+  assert.ok(!('film' in ba(undefined, { ...baWords, film: undefined }).record));
+  assert.ok(validateRecord({ ...record, film: { ...record.film, captions: undefined } }).length > 0, 'a film without captions is refused');
+});
+
+test('a sample held for Hari\'s yes is not listed, though its demo, code and report are all there', () => {
+  assert.equal(isLive(ba().record), true);
+  const held = ba(undefined, { ...baWords, hold: 'waits for the yes to list it' }).record;
+  assert.deepEqual(held.blockers, ['waits for the yes to list it']);
+  assert.equal(isLive(held), false);
 });

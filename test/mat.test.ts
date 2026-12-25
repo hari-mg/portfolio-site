@@ -188,9 +188,10 @@ test('featured pictures: none is taller than its row allows without a crop made 
 test('the imported screenshots all sit on an even margin of at least 20 px on every side', async () => {
   const thin: string[] = [];
   for (const slug of readdirSync('content/samples')) {
-    const h = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8')).hero_image;
+    const { hero_image: h, film } = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
     // A hero with its own home picture was made for the site by the sample, whole page and margins included.
     const own = h.home && !/-home\.png$/.test(h.home.file) ? [h.file, h.dark, h.home.file, h.home.dark] : [];
+    if (film) own.push(film.poster.file); // a frame of the film, shown in the player from edge to edge
     const open: string[] = (JSON.parse(readFileSync(`content/words/${slug}.json`, 'utf8')).open_end ?? []).flatMap((f: string) => [f, f.replace(/\.png$/, '-dark.png')]);
     for (const f of readdirSync(`content/samples/${slug}/img`).filter((f) => f.endsWith('.png') && !own.includes(`img/${f}`))) {
       const b = await border((await sharp(`content/samples/${slug}/img/${f}`).toBuffer()));

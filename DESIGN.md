@@ -143,10 +143,11 @@ Sizes are set in rem so a visitor's larger browser text scales the whole page (b
 Front matter `components` holds the values. In words:
 
 - **Fact list:** the browser's own `details` and `summary`, one open at a time (`name="facts"`), works with no script. Open row turns sky.
-- **Viewer:** WAI-ARIA tabs, vertical (arrow keys, Home, End, wrap). Thumbnails are pictures, so their tiny text is not page text.
+- **Viewer:** WAI-ARIA tabs, vertical (arrow keys, Home, End, wrap). Thumbnails are pictures, so their tiny text is not page text. From four samples on they are 120 px wide and the rows closer (change 19).
 - **In, Build, Out boxes:** three boxes joined by drawn arrows; Build is filled ink. Stacks vertically on a phone.
 - **Guarantee line:** one short line after a drawn tick. On the home page this is the only result shown (D-63).
-- **Report table:** pass mark, target, demo model, working model; no shading, figures in columns; one card per mark below 760 px; the note runs under the table.
+- **Report table:** pass mark, target, demo model, working model; no shading, figures in columns; one card per mark below 760 px; the note runs under the table. With no target on any mark there is no Target column.
+- **Film:** the browser's own player, 16:9, on the band colour until its cover shows; nothing of it loads before it is played; a small note under it gives its length and what it is.
 - **Sample label:** an ink band at the top of every sample page: "Sample project with made-up data. <Company> is not a real company."
 
 ## Changes from the mockup (build, judgment; listed for Hari in each report)
@@ -171,6 +172,7 @@ Front matter `components` holds the values. In words:
 | 16 | A sample may supply its own hero and 16:10 home picture (`use` in its `shots.json`): both show as made, and the home list's small picture is then the home picture. A picture more than 1.15 times as tall as wide shows narrow and whole (before: 1.3), and a near-square featured picture is cut at import to fit its row | Sample 2's retaken pictures (2026-12-22): the browser was trimming its step list and lead card at the 480 px cap |
 | 17 | A picture of something that carries on below its cut (sample 1's page panel) keeps no margin at the bottom, so its side lines run to the edge (`open_end` in the sample's words file) | Sample 1's retaken pictures (2026-12-22): the panel's side lines stopped in mid-air above a white margin |
 | 18 | Sample 4 (2026-12-25): "How it’s built" stands beside the problem in two equal columns, 40 px apart, one under the other at 900 px and below; names at weight 600, facts in the soft ink. A result with no target shows neither Met nor Not met. On a phone the In, Build, Out arrows stand under the boxes on every sample page (they stood beside them) | All four test clients with an MCP server job asked how sample 4 was built; the right half beside the problem was empty; the arrows were a fault found on all three pages |
+| 19 | Sample 5 (2026-12-25): a sample may have a film, "Watch it work", in its own section under "On this page", as wide as the page and no taller than the screen leaves, in the browser's own player with captions to turn on; it prints as nothing. A results table where no mark had a target drops the Target column. On a tablet (560 to 900 px) a phone-shaped picture in the one-column list is 512 px high with its frame round it. From four listed samples on, the home list has 120 px pictures and closer rows | The film was asked for with the page. A column saying "None set" seven times told the reader nothing. At the column's width a phone picture was two tablet screens tall. The home list with four samples ran 20 px past a 1440 by 790 screen |
 
 ## Do's and Don'ts
 

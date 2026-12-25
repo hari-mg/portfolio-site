@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const BASE = 'http://127.0.0.1:8095';
-const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/'], ['404', '/no-such-page/']] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/'], ['404', '/no-such-page/']] as const;
 const SHOTS = 'review-shots/batch-3/webkit-iphone';
 mkdirSync(SHOTS, { recursive: true });
 

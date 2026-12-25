@@ -4,20 +4,21 @@
 // work in progress there never reaches the site. Writes nothing unless the record passes every check.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { adaptAgentApprovals } from './adapters/agent-approvals.ts';
+import { adaptBookingAssistant } from './adapters/booking-assistant.ts';
 import { adaptDocQa } from './adapters/doc-qa.ts';
 import { adaptLeadToCrm } from './adapters/lead-to-crm.ts';
 import type { Read } from './adapters/common.ts';
 import { validateRecord } from './checks.ts';
 import { matRecord } from './mat.ts';
 
-const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals };
+const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals, 'booking-assistant': adaptBookingAssistant };
 // A page is named after its demo's address (SPEC.md section 3); a repo folder with another name is given here.
 const FOLDER: Record<string, string> = { 'agent-approvals': 'agent-mcp' };
 // The private working repo each import reads from, recorded as the record's source (the public copies carry no history,
 // so the imported commit exists only here).
-const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp' };
+const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp', 'booking-assistant': 'hari-mg/booking-assistant' };
 
 const args = process.argv.slice(2);
 const slug = args[0];
@@ -56,10 +57,10 @@ if (errors.length) { console.error(`Not imported; the record fails its checks:\n
 const out = join('content', 'samples', slug);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'img'), { recursive: true });
-for (const [to, buf] of files) writeFileSync(join(out, to), buf);
+for (const [to, buf] of files) { mkdirSync(dirname(join(out, to)), { recursive: true }); writeFileSync(join(out, to), buf); }
 writeFileSync(join(out, 'sample.json'), JSON.stringify(record, null, 2) + '\n');
 
 const dirty = git('status', '--porcelain').toString().trim();
-console.log(`${slug}: imported from ${repo} at ${commit} (${record.features.length} features, ${files.size} pictures, ${record.report ? `report of ${record.report.run_date}` : 'no report'})`);
+console.log(`${slug}: imported from ${repo} at ${commit} (${record.features.length} features, ${files.size} files, ${record.report ? `report of ${record.report.run_date}` : 'no report'})`);
 if (dirty) console.log('note: the sample repo has uncommitted changes; only committed files were read');
 console.log(record.blockers.length ? `not ready to list:\n- ${record.blockers.join('\n- ')}` : 'ready to list');

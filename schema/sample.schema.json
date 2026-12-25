@@ -89,6 +89,19 @@
     "hero_image": {
       "$ref": "#/$defs/image"
     },
+    "film": {
+      "type": "object",
+      "description": "A walkthrough film with its captions and cover picture, shown under the hero. Left out when a sample has none",
+      "additionalProperties": false,
+      "required": ["file", "captions", "poster", "seconds", "note"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^video/[A-Za-z0-9._-]+\\.mp4$" },
+        "captions": { "type": "string", "pattern": "^video/[A-Za-z0-9._-]+\\.vtt$" },
+        "poster": { "$ref": "#/$defs/image" },
+        "seconds": { "type": "integer", "minimum": 1 },
+        "note": { "type": "string", "minLength": 10, "maxLength": 200 }
+      }
+    },
     "demo_url": {
       "type": "string",
       "pattern": "^https://[a-z0-9-]+\\.hariharanmohan\\.com(/.*)?$"

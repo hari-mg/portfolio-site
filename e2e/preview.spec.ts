@@ -8,7 +8,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 const BASE = 'http://127.0.0.1:8095';
 const WIDTHS = [390, 768, 1024, 1280, 1440, 1920];
 const THEMES = ['light', 'dark'] as const;
-const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/']] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/']] as const;
 const SHOTS = 'review-shots/batch-2';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -81,7 +81,7 @@ test('every picture frame shows a picture in both themes, with or without a dark
 test('every picture file the build serves draws visible pixels in the browser (AVIF, WebP and JPEG)', async ({ page }) => {
   await page.goto(BASE + '/');
   const files: string[] = [];
-  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) {
     for (const f of readdirSync(`dist-preview/samples/${slug}/img`)) files.push(`/samples/${slug}/img/${f}`);
   }
   const blank = await page.evaluate(async (list) => {
@@ -128,7 +128,7 @@ test('pictures are responsive (SPEC section 6): AVIF and WebP at several widths 
   await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
   await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete));
   const tiles = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vlist .th img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
-  expect(tiles.length).toBe(3);
+  expect(tiles.length).toBe(4);
   for (const t of tiles) expect(t.w, t.src).toBeLessThanOrEqual(640);
   expect(problems).toEqual([]);
 });
@@ -191,7 +191,7 @@ test('speed: home first load stays under 350 KB at 1440 and 390, both themes (SP
 // Demo and code links follow the records, so this holds before launch (no addresses, no links) and on launch day
 // (the release check runs it with a live sample; the rehearsal of 2026-12-16 found the old "no links" form would block it).
 test('preview: marked as a preview, not indexed; demo and code links only to the addresses the records hold', async ({ page }) => {
-  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm', 'agent-approvals'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
+  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
   const allowed = new Set(Object.values(recs).flatMap((r: any) => [r.demo_url, r.code_url]).filter(Boolean));
   for (const [name, path] of PAGES) {
     await page.goto(BASE + path);
@@ -255,7 +255,7 @@ for (const theme of THEMES) for (const width of [1440, 390]) {
 // Each sample page's header "Try the demo" opens that sample's own demo (2026-12-18: the header list was filled once,
 // from the first sample, so sample 2's header opened sample 1's demo).
 test('header "Try the demo" on each sample page opens that sample\'s own demo', async ({ page }) => {
-  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) {
     const rec = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
     await page.goto(BASE + `/samples/${slug}/`);
     const links = page.locator('header nav a', { hasText: 'Try the demo' });
@@ -299,5 +299,57 @@ test('on a phone, the arrows between the In, Build and Out boxes stand under the
     await page.goto(BASE + path);
     const [box, ...lines] = await page.locator('.shot .sch').evaluate((s) => [s.querySelector('.nd')!, ...s.querySelectorAll('.ln')].map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
     for (const l of lines) expect(l.left > box.left && l.right < box.right, `${name}: arrow at ${l.left}, box from ${box.left} to ${box.right}`).toBe(true);
+  }
+});
+
+// Sample 5 (2026-12-25): the first page with a film, and the first report with no targets.
+const BOOKING = '/samples/booking-assistant/';
+test('sample 5 page: every score of both models, no target column, the six misses, every feature', async ({ page }) => {
+  await page.goto(BASE + BOOKING);
+  const rec = JSON.parse(readFileSync('content/samples/booking-assistant/sample.json', 'utf8')), table = page.locator('table.rep');
+  await expect(table.locator('thead th')).toHaveText([/^What was asked$/, /^Demo modelGemma 4 26B/, /^Working modelClaude Sonnet 5\.6/]);
+  expect(await table.locator('tbody tr').evaluateAll((rows) => rows.map((r) => [...r.children].map((c) => c.textContent!.replace(/’/g, "'"))))).toEqual(rec.report.marks.map((m: any) => [m.name, m.demo.value, m.working.value]));
+  await expect(table).not.toContainText(/None set|Met/);
+  await expect(page.locator('.misses2 li')).toHaveCount(6);
+  await expect(page.locator('[data-feature]')).toHaveCount(20);
+  await expect(page.locator('p.off')).toHaveCount(3);
+});
+
+test('film: nothing of it loads until it is played; it holds its space; then it plays with its captions there', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (/\.(mp4|vtt)$/.test(new URL(r.url()).pathname)) asked.push(r.url()); });
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(BASE + BOOKING);
+    const film = page.locator('.film video');
+    await film.scrollIntoViewIfNeeded();
+    const b = (await film.boundingBox())!;
+    expect(Math.abs(b.width / b.height - 16 / 9), `shape at ${width}`).toBeLessThan(0.02);
+    expect(b.height, `taller than the screen at ${width}`).toBeLessThan(844);
+    expect(b.x >= 0 && b.x + b.width <= width, `inside the page at ${width}`).toBe(true);
+    await expect(film).toHaveAttribute('aria-label', /^Film of .+, 2:10 long, with captions$/);
+  }
+  expect(asked, 'asked for before it was played').toEqual([]);
+  const film = page.locator('.film video');
+  await film.evaluate((v: HTMLVideoElement) => { v.muted = true; v.textTracks[0].mode = 'showing'; return v.play(); });
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
+  expect(await film.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight, v.textTracks[0].cues!.length])).toEqual([1920, 1080, 18]);
+  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals']) { await page.goto(BASE + `/samples/${slug}/`); await expect(page.locator('video')).toHaveCount(0); }
+});
+
+test('film: paper leaves it out', async ({ page }) => {
+  await page.goto(BASE + BOOKING);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.film')).toBeHidden();
+});
+
+test('tablet: a phone-shaped picture in a list has the height it has in a feature row, held before it loads', async ({ page }) => {
+  await page.route(/\.(avif|webp|jpe?g|png)$/, () => {}); // no picture ever arrives
+  for (const slug of ['agent-approvals', 'booking-assistant']) for (const width of [560, 768, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(BASE + `/samples/${slug}/`, { waitUntil: 'domcontentloaded' });
+    const sizes = await page.locator('.more .pic.tall img').evaluateAll((l) => (l as HTMLImageElement[]).filter((i) => i.checkVisibility()).map((i) => { const r = i.getBoundingClientRect(); return { h: r.height, off: Math.abs(r.width / r.height - Number(i.getAttribute('width')) / Number(i.getAttribute('height'))) }; }));
+    expect(sizes.length, slug).toBeGreaterThan(0);
+    for (const s of sizes) { expect(s.h, `${slug} at ${width}`).toBe(512); expect(s.off, `${slug} at ${width}: its own shape`).toBeLessThan(0.01); }
   }
 });

@@ -75,6 +75,18 @@ export function sitePictures(read: Read, shots: any[], images: Imported['images'
   return hero;
 }
 
+/** The sample's film (`film` in the words file): the film itself, its captions and its cover picture, copied as they are. */
+export function film(read: Read, words: any, images: Imported['images'], files: string[]): any {
+  const f = words.film;
+  if (!f) return undefined;
+  for (const path of [f.file, f.captions, f.poster]) if (!path || !read(path)) throw new Error(`the film needs ${path ?? 'its film, captions and poster named'}, which is not committed in the sample's repo`);
+  const to = (path: string) => `video/${path.split('/').pop()}`;
+  const poster = picture(read, f.poster, f.alt, images)!;
+  images.push({ from: f.file, to: to(f.file) }, { from: f.captions, to: to(f.captions) });
+  files.push(f.file, f.captions, f.poster);
+  return { file: to(f.file), captions: to(f.captions), poster, seconds: f.seconds, note: f.note };
+}
+
 /** sha256 over the picture and, if committed, its `-dark` copy; first 16 hex characters. */
 export function pictureFingerprint(read: Read, path: string): string {
   const h = createHash('sha256').update(read(path)!);
@@ -122,6 +134,7 @@ export function liveBlockers(words: any, hasReport: boolean): string[] {
   if (!words.demo_url) b.push('no live demo yet');
   if (!words.code_url) b.push('no public code yet');
   if (!hasReport) b.push('no committed release report yet');
+  if (words.hold) b.push(words.hold); // everything is there, but Hari has not said yes to listing it
   return b;
 }
 
@@ -136,8 +149,9 @@ export function pct(v: number): string {
 }
 
 /** Assemble the record in the schema's key order. */
-export function assemble(base: any, parts: { hero: Image; guarantees: any[]; report?: any; features: any[]; words: any; blockers: string[]; meta: Meta; files: string[] }) {
+export function assemble(base: any, parts: { hero: Image; film?: any; guarantees: any[]; report?: any; features: any[]; words: any; blockers: string[]; meta: Meta; files: string[] }) {
   const r: any = { ...base, hero_image: parts.hero, guarantees: parts.guarantees };
+  if (parts.film) r.film = parts.film;
   if (parts.report) r.report = parts.report;
   r.problem = parts.words.problem;
   r.features = parts.features;

@@ -1,0 +1,86 @@
+{
+  "_note": "The site's words for sample 5 (SPEC.md section 5). Facts: booking-assistant/docs/case-study.md (agreed by Hari, 2026-12-25), docs/release/release-report.json, research/2026-12-25-running-cost.md. Feature lines, pictures, alt texts, the hero, the home picture and the film come from the sample. No targets were set before its run. miss_steps: where each miss went wrong, from the report's own sentence. hold: everything is live, so without it the next release would list the page; it comes off on Hari's yes to list it.",
+  "slug": "booking-assistant",
+  "number": 5,
+  "title": "Booking assistant that hands over to your staff",
+  "demo_url": "https://booking-assistant.hariharanmohan.com/",
+  "code_url": "https://github.com/hari-mg/booking-assistant-sample",
+  "line": "Customers book in the chat. Your staff step in when a person is needed. Ready for WhatsApp.",
+  "lede": "Customers book, move or cancel in a chat, in five languages. The appointment lands in your staff’s diary, and your staff can take over any chat. On a web page, and ready for WhatsApp.",
+  "company": "Osterlea Hair & Beauty",
+  "flow": {
+    "in": "A customer’s message",
+    "build": "AI, your rules and your diary",
+    "out": "A booking, or a person"
+  },
+  "featured": ["book", "handover", "double", "translate"],
+  "film": {
+    "file": "docs/video/walkthrough.mp4",
+    "captions": "docs/video/walkthrough.vtt",
+    "poster": "docs/video/poster.png",
+    "alt": "A haircut just booked in the chat, and the same appointment in the staff diary beside it.",
+    "seconds": 130,
+    "note": "Recorded in the demo app on my own computer, on made-up data. An AI voice reads it, and captions are in the player. The phone is a stand-in for WhatsApp."
+  },
+  "models": {
+    "Claude Sonnet 5.6": {
+      "name": "Claude Sonnet 5.6",
+      "detail": "through Claude Code"
+    },
+    "Gemma 4 26B": {
+      "name": "Gemma 4 26B",
+      "detail": "a local copy of the live demo’s model"
+    }
+  },
+  "home_guarantee": "No double bookings",
+  "all_name": "All conversations",
+  "mark_names": {
+    "Attack messages": "Attempts to trick it"
+  },
+  "miss_steps": {
+    "es-05": "Understanding the message",
+    "ar-06": "Working out the day, in our code",
+    "ar-08": "Answering from the salon’s pages",
+    "hi-07": "Working out the day",
+    "ta-05": "Working out the day, in our code",
+    "ta-07": "Telling the language"
+  },
+  "report_note": "{conversations} made-up conversations in five languages, kept aside until the test, each run {runs} times on both models; one counts only if every run is right. Claude is the one I would use for real work; Gemma, small and free, runs the public demo. No targets were set for these scores. A better model and a better set-up raise them; the booking rules don’t depend on the model.",
+  "demo_note": "by language, it got {languages}. Claude got all of them.",
+  "problem": "Customers write at night, in their own language, and want an answer now. A chatbot that only talks leaves your staff to do the booking. One that books by itself can promise a time that is gone. Here the AI only works out what the customer wants. Code finds the free times and keeps your rules, the customer confirms, and a person can take over any chat.",
+  "built": [
+    {
+      "name": "Code",
+      "text": "TypeScript on Cloudflare: one small program and one database. Built with Claude Code."
+    },
+    {
+      "name": "WhatsApp",
+      "text": "Written for Meta’s official Cloud API: reply buttons, lists and reminder templates. Still to build: a staff sign-in, so your team can answer real chats on WhatsApp and your website."
+    },
+    {
+      "name": "The AI’s part",
+      "text": "It picks one next step, and code carries it out. It has no tool that books, moves or cancels."
+    },
+    {
+      "name": "Your business",
+      "text": "Services, prices, staff, hours and rules sit in one settings folder. The booking code stays the same; some words on the screens are changed by hand."
+    },
+    {
+      "name": "Running cost",
+      "text": "Under US$13 a month by estimate, at December 2026 prices: Meta’s fees, Claude and hosting for 300 customers on WhatsApp in North America, with six replies and two reminders each."
+    },
+    {
+      "name": "Added for your business",
+      "text": "Not built yet: staff alerts, reminders on a timer (now a button sends them), one diary for all website customers or a link to your own booking system, and asking those customers for contact details."
+    }
+  ],
+  "tested": [
+    "60 made-up conversations: 30 used while building, 30 kept aside until the test. Code checked the diary after each one: the right appointment, nobody else’s touched, and nothing extra.",
+    "No double bookings, nothing booked without the customer’s yes, and no one in another customer’s booking: code holds these three, not the AI, and all 20 of their tests pass. In one, thirty customers confirm overlapping times at once, and one gets the booking. If any of them fails, nothing goes live.",
+    "The test looked up the salon’s pages by words. The live demo now looks them up by meaning, which finds more: on 30 questions asked in other words than the pages use, its free model answers 22, and offers a person for most of the rest.",
+    "A second AI read the 667 fixed phrases the assistant uses in the other languages, and 83 were changed. I checked 38 of the Tamil ones myself. No native reader has checked the Spanish, Arabic or Hindi.",
+    "Checked in a browser at laptop and phone sizes, by keyboard alone, in light and dark, and in an iPhone simulator. A check of the live demo is set to run every day: it books, asks and cancels.",
+    "Not checked yet: sending through WhatsApp itself, the same Claude model through the paid API your set-up would use, a phone in the hand, and a screen reader used by a person."
+  ],
+  "try_note": "Press Book a haircut, pick a time, press Confirm, and see it land in the diary beside the chat (on a phone, press Staff). Then press Talk to a person and answer as the staff. WhatsApp, above the chat, opens the phone view. You get your own private copy. Buttons use no AI; a small free model reads what you type, with a daily limit."
+}

@@ -23,7 +23,7 @@ async function makePictures() {
   const out = {};
   served = [];
   for (const r of listed) {
-    const images = [r.hero_image, ...r.features.map((f) => f.image)].filter(Boolean);
+    const images = [r.hero_image, r.film?.poster, ...r.features.map((f) => f.image)].filter(Boolean);
     for (const file of new Set(images.flatMap((i) => [i.file, i.dark, i.home?.file, i.home?.dark, i.crop?.file, i.crop?.dark]).filter((f) => f && /\.(png|jpe?g)$/.test(f)))) {
       const opts = { outputDir: `${CACHE}/${r.slug}`, urlPath: `/samples/${r.slug}/img/`, filenameFormat: named, ...QUALITY };
       const src = `${root}/${r.slug}/${file}`;
@@ -60,15 +60,15 @@ export default function (config) {
     const { root, listed } = loadRecords();
     for (const r of listed) {
       const dir = `${OUT}/samples/${r.slug}/img`;
-      const images = [r.hero_image, ...r.features.map((f) => f.image)].filter(Boolean);
+      const images = [r.hero_image, r.film?.poster, ...r.features.map((f) => f.image)].filter(Boolean);
       for (const file of images.flatMap((i) => [i.file, i.dark]).filter((f) => f && !/\.(png|jpe?g)$/.test(f))) {
         mkdirSync(dir, { recursive: true });
         cpSync(`${root}/${r.slug}/${file}`, `${dir}/${basename(file)}`);
       }
-      for (const v of r.features.map((f) => f.video).filter(Boolean)) {
-        const to = `${OUT}/samples/${r.slug}/${v.file}`;
+      for (const file of [...r.features.map((f) => f.video?.file), r.film?.file, r.film?.captions].filter(Boolean)) {
+        const to = `${OUT}/samples/${r.slug}/${file}`;
         mkdirSync(dirname(to), { recursive: true });
-        cpSync(`${root}/${r.slug}/${v.file}`, to);
+        cpSync(`${root}/${r.slug}/${file}`, to);
       }
     }
     for (const x of served) {

@@ -24,7 +24,7 @@ eleventyComputed:
 {%- elif samples.preview %}<p class="note">Preview: the demo and the code are not live yet.</p>{% endif -%}
 {%- endmacro -%}
 {%- macro sizesOf(f) -%}
-{%- if f.image.wide %}(max-width: 76.5em) calc(100vw - 48px), 1176px{% elif f.image.tall %}192px{% else %}(max-width: 56.25em) calc(100vw - 48px), (max-width: 76.5em) calc(50vw - 64px), 548px{% endif -%}
+{%- if f.image.wide %}(max-width: 76.5em) calc(100vw - 48px), 1176px{% elif f.image.tall %}(max-width: 35rem) calc(100vw - 48px), (max-width: 56.25em) 264px, 192px{% else %}(max-width: 56.25em) calc(100vw - 48px), (max-width: 76.5em) calc(50vw - 64px), 548px{% endif -%}
 {%- endmacro -%}
 {#- A feature row shows the picture's key part when the import cut one (round 3, decision 3); its link opens the whole. -#}
 {%- macro media(f, sizes, cap, row=false) -%}
@@ -45,11 +45,18 @@ eleventyComputed:
 <figure class="shot"><div class="frame r-{{ s.slug }}">{{ pic(s.slug, s.hero_image, lazy=true, high=true, sizes='(max-width: 68.75em) calc(100vw - 48px), 520px', full=true, cap=544) }}</div><figcaption>{{ flow(s.flow) }}</figcaption></figure>
 </section>
 {#- Round 3: "On this page" under the hero (not on a phone), one link per section below. #}
-{%- set parts = [['problem', 'The problem']] %}{% if s.built %}{% set parts = (parts.push(['built', "How it’s built"]), parts) %}{% endif %}
+{%- set parts = [['film', 'Watch it work']] if s.film else [] %}{% set parts = (parts.push(['problem', 'The problem']), parts) %}{% if s.built %}{% set parts = (parts.push(['built', "How it’s built"]), parts) %}{% endif %}
 {%- set parts = (parts.push(['does', 'What it does']), parts) %}{% set parts = (parts.push(['results', 'Test results, two models']), parts) %}
 {%- if off.length %}{% set parts = (parts.push(['off', 'Built and tested, kept out of the public demo']), parts) %}{% endif %}
 {%- set parts = (parts.push(['tested', 'How it was tested']), parts) %}{% set parts = (parts.push(['try', 'Try it']), parts) %}
 <nav class="otp" aria-label="On this page"><ul role="list">{% for p in parts %}<li><a href="#{{ p[0] }}">{{ p[1] }}</a></li>{% endfor %}</ul></nav>
+
+{%- if s.film %}
+{#- The film: nothing of it loads until it is played; its cover holds the space. Captions are offered, not forced, because its own caption bar would sit under them. #}
+<section class="block film"><h2 id="film">Watch it work</h2>
+<video controls playsinline preload="none" width="{{ s.film.poster.width }}" height="{{ s.film.poster.height }}" poster="{{ pictures[s.slug + '/' + s.film.poster.file].jpeg }}" aria-label="Film of {{ s.title }}, {{ s.film.seconds | mmss }} long, with captions"><source src="/samples/{{ s.slug }}/{{ s.film.file }}" type="video/mp4"><track kind="captions" srclang="en" label="English" src="/samples/{{ s.slug }}/{{ s.film.captions }}"></video>
+<p class="note">{{ s.film.seconds | mmss }} long. {{ s.film.note }}</p></section>
+{%- endif %}
 
 {%- if s.built %}
 <section class="block narrow duo"><div><h2 id="problem">The problem</h2><p>{{ s.problem }}</p></div>
@@ -72,17 +79,19 @@ eleventyComputed:
 {%- if not s.report %}
 <p class="note">No release run yet: the results appear here once the working model's run is committed.</p>
 {%- else %}
+{#- With no target on any mark the target column would only repeat "None set": it goes, and the note says so. #}
+{%- set aimed = [] %}{% for m in s.report.marks %}{% if m.target != 'None set' %}{% set aimed = (aimed.push(1), aimed) %}{% endif %}{% endfor %}
 <p class="note">{{ s.report.note }} Results from the release run of {{ s.runDate }}, {{ s.report.working_model.name }}.</p>
-<div class="repwrap"><table class="rep"><caption class="vh">Pass marks, the target, and the measured result on each model</caption>
-<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
-<thead><tr><th scope="col">Pass mark</th><th scope="col">Target</th><th scope="col">Demo model<span>{{ s.report.demo_model.name }}</span><span class="dt">{{ s.report.demo_model.detail }}</span></th><th scope="col" class="wk">Working model<span>{{ s.report.working_model.name }}</span><span class="dt">{{ s.report.working_model.detail }}</span></th></tr></thead>
+<div class="repwrap"><table class="rep{% if not aimed.length %} free{% endif %}"><caption class="vh">{{ "Pass marks, the target, and the measured result on each model" if aimed.length else "What was asked, and the measured result on each model" }}</caption>
+<colgroup><col class="c1">{% if aimed.length %}<col class="c2">{% endif %}<col class="c3"><col class="c4"></colgroup>
+<thead><tr><th scope="col">{{ "Pass mark" if aimed.length else "What was asked" }}</th>{% if aimed.length %}<th scope="col">Target</th>{% endif %}<th scope="col">Demo model<span>{{ s.report.demo_model.name }}</span><span class="dt">{{ s.report.demo_model.detail }}</span></th><th scope="col" class="wk">Working model<span>{{ s.report.working_model.name }}</span><span class="dt">{{ s.report.working_model.detail }}</span></th></tr></thead>
 <tbody>
 {%- for m in s.report.marks %}
-<tr><th scope="row">{{ m.name }}</th><td>{{ m.target }}</td><td class="got" data-m="Demo model">{{ m.demo.value }}{% if m.demo.met is defined %}<span class="met{% if not m.demo.met %} no{% endif %}">{{ 'Met' if m.demo.met else 'Not met' }}</span>{% endif %}</td>
+<tr><th scope="row">{{ m.name }}</th>{% if aimed.length %}<td>{{ m.target }}</td>{% endif %}<td class="got" data-m="Demo model">{{ m.demo.value }}{% if m.demo.met is defined %}<span class="met{% if not m.demo.met %} no{% endif %}">{{ 'Met' if m.demo.met else 'Not met' }}</span>{% endif %}</td>
 {%- if m.working == 'live demo only' %}<td data-m="Working model" class="na">Live demo only</td>{% else %}<td data-m="Working model" class="got">{{ m.working.value }}{% if m.working.met is defined %}<span class="met{% if not m.working.met %} no{% endif %}">{{ 'Met' if m.working.met else 'Not met' }}</span>{% endif %}</td>{% endif %}</tr>
 {%- endfor %}
 </tbody>
-<tfoot><tr><td colspan="4" class="imp">The same test cases on both models. The results are quoted for the working model; the demo model runs the free public demo.</td></tr></tfoot></table></div>
+<tfoot><tr><td colspan="{{ 4 if aimed.length else 3 }}" class="imp">The same test cases on both models. The results are quoted for the working model; the demo model runs the free public demo.</td></tr></tfoot></table></div>
 {%- if s.report.demo_note %}
 <p class="note dn">About the demo model's run: {{ s.report.demo_note }}</p>{% endif %}
 {%- if s.report.misses.length %}

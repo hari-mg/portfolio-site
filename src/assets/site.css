@@ -91,6 +91,9 @@ html:not(.js) .vlist{display:none}
 .tt .no{font-size:0.875rem;margin:0}
 .nm{font-weight:600;font-size:1rem;line-height:1.25;text-wrap:balance}
 .tg{font-size:0.875rem;line-height:1.35;color:var(--soft)}
+/* From four samples on, smaller pictures and rows, so the whole list still fits a laptop screen. */
+.vlist:has(>:nth-child(4)) button{grid-template-columns:7.5rem minmax(0,1fr);gap:16px;padding-block:8px}
+.vlist:has(>:nth-child(4)) .th{width:7.5rem}
 .stage{display:grid;gap:72px}
 .js .stage{grid-template-areas:"p"}
 .js .stage>.vp{grid-area:p}
@@ -186,6 +189,10 @@ picture{display:contents}
 .nxa .no{margin:0}
 .nxa .nm{font:650 1.5rem/1.2 var(--font)}
 
+/* the film, as wide as the page and never taller than the screen leaves beside its heading */
+.film video{display:block;width:min(100%,calc((100dvh - 160px) * 1.7778));height:auto;aspect-ratio:16/9;background:var(--band)}
+.film .note{margin:16px 0 0;font-size:0.875rem}
+
 /* sections of a sample page: a rule over each heading, smaller headings than the home page's, so the title stays
    the one big line; the rule runs the full width, the text keeps its measure */
 .hero.s~.block{padding-top:96px}
@@ -200,6 +207,7 @@ picture{display:contents}
 .rep thead th span{display:block;font-weight:400;color:var(--soft);font-size:0.875rem}
 .rep tbody th{font-weight:500}
 .rep col.c1{width:36%}.rep col.c2{width:14%}.rep col.c3{width:22%}.rep col.c4{width:28%}
+.rep.free col.c1{width:50%}
 .rep .got{font-weight:600}
 .rep .met{display:block;font-weight:500;font-size:0.875rem;color:var(--soft)}
 .rep .met.no{color:var(--ink);font-weight:600}
@@ -291,6 +299,12 @@ picture{display:contents}
   .more>li>.pic{aspect-ratio:auto;container-type:normal;display:block}
   .more .pic img{max-width:100%;max-height:none;width:100%;top:0;transform:none}
 }
+/* On a tablet a phone-shaped picture has the height it has in a feature row: at the column's width it would be two screens
+   tall. Set by its height, not a limit, so its space is held before it loads; the frame hugs it as everywhere. */
+@media screen and (min-width:35rem) and (max-width:56.25em){
+  .more>li>.pic.tall{width:fit-content}
+  .more .pic.tall img{width:auto;height:32rem}
+}
 /* up to 760px: report as one card per mark */
 @media (max-width:47.5em){
   .rep thead,.rep colgroup{display:none}
@@ -298,7 +312,7 @@ picture{display:contents}
   .rep tr{padding:12px 0;border-bottom:1px solid var(--rule)}
   .rep th,.rep td{display:block;padding:4px 0;border:0}
   .rep tbody th{font-weight:600;margin-bottom:4px}
-  .rep tbody td:nth-child(2)::before{content:"Target: ";color:var(--soft);font-weight:400}
+  .rep:not(.free) tbody td:nth-child(2)::before{content:"Target: ";color:var(--soft);font-weight:400}
   .rep td[data-m]::before{content:attr(data-m) ": ";font-weight:500;color:var(--soft)}
   .rep .met{display:inline;margin-left:8px}
   .rep tfoot tr{border:0}
@@ -353,7 +367,7 @@ picture{display:contents}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
-  .skip,.top,body>footer,.theme,.vlist,.acts .btn,.otp,.nx{display:none}
+  .skip,.top,body>footer,.theme,.vlist,.acts .btn,.otp,.nx,.film{display:none}
   /* The misses fold on screen and print in full. */
   .mx::details-content{content-visibility:visible}
   /* Browsers drop background colours on paper: the sample label prints as ink text under an ink rule. */
