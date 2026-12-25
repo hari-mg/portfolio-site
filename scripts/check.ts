@@ -75,7 +75,10 @@ else {
   const headers = readFileSync(join(dist, '_headers'), 'utf8');
   add('_headers', checkHeaders(headers, htmls, addresses));
   // The made-up fixtures keep a stand-in for a film beside their pictures.
-  if (wanted !== 'fixtures') add('films', checkFilms(headers, files.filter((f) => f.endsWith('.mp4')).map((f) => ({ path: `/${relative(dist, f).split(sep).join('/')}`, size: statSync(f).size }))));
+  if (wanted !== 'fixtures') {
+    const at = (f: string) => ({ path: `/${relative(dist, f).split(sep).join('/')}`, bytes: readFileSync(f) });
+    add('films', checkFilms(headers, files.filter((f) => f.endsWith('.mp4')).map((f) => ({ ...at(f), pieces: files.filter((p) => p.startsWith(`${f}.parts${sep}`)).sort().map(at) }))));
+  }
 }
 if (!existsSync(join(dist, '_redirects'))) problems.push('_redirects is missing');
 else add('_redirects', checkRedirects(readFileSync(join(dist, '_redirects'), 'utf8')));

@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { PIECE, pieceAt } from '../hosting/pieces.ts';
 
 const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
 /** The footer line a release page carries; Cloudflare then adds its own counter at the edge (automatic setup). */
@@ -77,12 +78,25 @@ export function buildHeaders(pages: string[], films: Film[] = []): string {
 /** A film as the host serves it: its address and its size in bytes. */
 export type Film = { path: string; size: number };
 
-/** Problems with the films in a build: each must be where hosting/films.ts runs, with its true size in `_headers`. */
-export function checkFilms(headers: string, films: Film[]): string[] {
+export type Piece = { path: string; bytes: Uint8Array };
+
+/** A film cut into the pieces hosting/films.ts reads when only a part of it is asked for. */
+export function filmPieces(path: string, bytes: Uint8Array): Piece[] {
+  return Array.from({ length: Math.ceil(bytes.length / PIECE) }, (_, i) => ({ path: pieceAt(path, i), bytes: bytes.subarray(i * PIECE, (i + 1) * PIECE) }));
+}
+
+/** Problems with the films in a build: each must be where hosting/films.ts runs, with its true size in `_headers` and
+ *  its pieces beside it, no more and no fewer, together the same film byte for byte. */
+export function checkFilms(headers: string, films: { path: string; bytes: Uint8Array; pieces: Piece[] }[]): string[] {
   return films.flatMap((f) => {
     if (!/^\/samples\/[^/]+\/video\/[^/]+\.mp4$/.test(f.path)) return [`${f.path}: a film outside samples/<slug>/video/, where nobody could skip in it`];
     const size = headersFor(headers, f.path)['x-film-size'];
-    return size === String(f.size) ? [] : [`${f.path}: _headers says ${size ?? 'no size'}, the film has ${f.size} bytes`];
+    const want = filmPieces(f.path, f.bytes);
+    const same = want.length === f.pieces.length && want.every((w, i) => w.path === f.pieces[i].path && Buffer.compare(w.bytes, f.pieces[i].bytes) === 0);
+    return [
+      ...(size === String(f.bytes.length) ? [] : [`${f.path}: _headers says ${size ?? 'no size'}, the film has ${f.bytes.length} bytes`]),
+      ...(same ? [] : [`${f.path}: its ${f.pieces.length} pieces are not the film cut into ${want.length}`]),
+    ];
   });
 }
 

@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { headersFor } from '../scripts/kit.ts';
+import { MOST } from '../hosting/pieces.ts';
 
 const W = 'http://127.0.0.1:8096';
 const DIR = 'dist-preview';
@@ -117,8 +118,10 @@ test('a film is sent in the parts asked for, byte for byte, with the site\'s own
   const parts: [string, number, number][] = [
     ['bytes=0-', 0, size - 1], ['bytes=0-1', 0, 1], [`bytes=${size - 1}-`, size - 1, size - 1], ['bytes=-5000', size - 5000, size - 1],
     [`bytes=${mb}-${2 * mb - 1}`, mb, 2 * mb - 1], ['bytes=123-9999999', 123, 9999999], [`bytes=${size - 3 * mb - 7}-`, size - 3 * mb - 7, size - 1], ['bytes=9000000-99999999', 9000000, size - 1],
+    [`bytes=${mb - 1}-${mb}`, mb - 1, mb], [`bytes=${mb + 5}-${3 * mb + 7}`, mb + 5, 3 * mb + 7], ['bytes=1-', 1, size - 1], [`bytes=0-${size - 2}`, 0, size - 2], [`bytes=${3 * mb}-`, 3 * mb, size - 1],
   ];
-  for (const [range, start, end] of parts) {
+  for (const [range, start, asked] of parts) {
+    const end = !start && asked === size - 1 ? asked : Math.min(asked, start + MOST - 1);
     const r = await request.get(W + at, { headers: { range } });
     expect(r.status(), range).toBe(206);
     expect(r.headers()['content-range'], range).toBe(`bytes ${start}-${end}/${size}`);
@@ -173,4 +176,25 @@ test('skipping in the film: ahead, near the end and back, the film goes on from 
     expect(at, `skipped to ${to}`).toBeGreaterThan(to);
     expect(at, `skipped to ${to}`).toBeLessThan(to + 3);
   }
+});
+
+// After a skip the film comes in answers of at most MOST bytes: it must run on across them, to its end.
+test('after a skip the film plays on to its end, never jumping back', async ({ page }) => {
+  let answers = 0;
+  page.on('response', (r) => { if (r.url().endsWith('.mp4') && r.status() === 206) answers++; });
+  await page.goto(`${W}/samples/booking-assistant/`);
+  const back = await page.locator('.film video').evaluate(async (v: HTMLVideoElement) => {
+    const jumps: string[] = [];
+    v.muted = true;
+    await v.play();
+    v.currentTime = 40;
+    await new Promise((r) => v.addEventListener('seeked', r, { once: true }));
+    let last = v.currentTime;
+    v.addEventListener('timeupdate', () => { if (v.currentTime < last) jumps.push(`${last} to ${v.currentTime}`); last = v.currentTime; });
+    v.playbackRate = 12;
+    await new Promise((r) => v.addEventListener('ended', r, { once: true }));
+    return { jumps, error: v.error?.message ?? null };
+  });
+  expect(back).toEqual({ jumps: [], error: null });
+  expect(answers, 'the film came in more than one answer').toBeGreaterThan(3);
 });

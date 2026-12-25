@@ -2,8 +2,9 @@
 // Cloudflare alone. Cloudflare's file serving answers a request for part of a file with all of it, and Chrome then
 // jumps back to the start when someone skips in a film. This answers with the part asked for, as Cloudflare's docs
 // say to (Workers static assets, "Range requests", read 2026-12-25). Hari, 2026-12-25: "Add the film fix too".
+import { MOST, PIECE, pieceAt } from './pieces.ts';
+
 type Assets = { fetch(request: Request): Promise<Response> };
-type Reader = { readAtLeast(n: number, into: Uint8Array): Promise<{ done: boolean; value?: Uint8Array }>; releaseLock(): void; cancel(why?: unknown): Promise<void> };
 const SIZE = 'x-film-size';
 declare const FixedLengthStream: new (length: number) => { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> };
 
@@ -18,29 +19,25 @@ export function partOf(range: string | null, size: number): { start: number; end
   return start < size ? { start, end: Math.min(m[2] ? Number(m[2]) : size - 1, size - 1) } : 'none';
 }
 
-/** Sends `count` bytes of `from`, after the first `skip`, to `to`. A megabyte at a time, so the film is never held in
- *  memory whole; what runs to the end of the film is passed on by Cloudflare itself, outside the script's time. */
-async function send(from: ReadableStream<Uint8Array>, skip: number, count: number, toEnd: boolean, to: WritableStream<Uint8Array>) {
-  const reader = from.getReader({ mode: 'byob' }) as unknown as Reader;
-  let room = new ArrayBuffer(Math.min(1 << 20, Math.max(skip, toEnd ? 0 : count)));
-  const next = async (left: number) => {
-    const n = Math.min(left, room.byteLength);
-    const { value } = await reader.readAtLeast(n, new Uint8Array(room, 0, n));
-    if (!value?.byteLength) throw new Error('the film ended early');
-    room = value.buffer as ArrayBuffer;
-    return value;
-  };
-  let writer: WritableStreamDefaultWriter<Uint8Array> | undefined;
+/** Sends bytes `start` to `end` of a film of `size` bytes to `to`, from the pieces they lie in, one after the other. A
+ *  piece sent whole is passed on by Cloudflare itself; only the first and the last can need cutting here. */
+async function send(piece: (i: number) => Promise<Response>, start: number, end: number, size: number, to: WritableStream<Uint8Array>) {
   try {
-    for (let left = skip; left > 0;) left -= (await next(left)).byteLength;
-    if (toEnd) { reader.releaseLock(); return await from.pipeTo(to); }
-    writer = to.getWriter();
-    for (let left = count; left > 0;) { const bytes = await next(left); left -= bytes.byteLength; await writer.write(bytes.slice()); }
-    await writer.close();
-    await reader.cancel();
+    for (let i = Math.floor(start / PIECE); i * PIECE <= end; i++) {
+      const r = await piece(i);
+      if (r.status !== 200 || !r.body) throw new Error(`piece ${i} of the film is missing`);
+      const from = Math.max(start - i * PIECE, 0);
+      const until = Math.min(end + 1 - i * PIECE, PIECE);
+      if (!from && until === Math.min(PIECE, size - i * PIECE)) { await r.body.pipeTo(to, { preventClose: true }); continue; }
+      const bytes = new Uint8Array(await r.arrayBuffer(), from, until - from);
+      const writer = to.getWriter();
+      await writer.write(bytes);
+      writer.releaseLock();
+    }
+    await to.close();
   } catch (e) {
-    // A viewer who skips again or leaves ends up here, which is not a fault; both ends are closed either way.
-    await Promise.allSettled([writer ? writer.abort(e) : to.abort(e), reader.cancel(e)]);
+    // A viewer who skips again or leaves ends up here, which is not a fault.
+    await to.abort(e).catch(() => {});
   }
 }
 
@@ -69,12 +66,17 @@ export default {
       headers.set('content-range', `bytes */${size}`);
       return new Response(null, { status: 416, headers });
     }
-    const { start, end } = part;
-    headers.set('content-range', `bytes ${start}-${end}/${size}`);
     // From the start to the end, as Chrome asks first: the file as it comes, with no work here.
-    if (!start && end === size - 1) return new Response(whole.body, { status: 206, headers });
+    const every = !part.start && part.end === size - 1;
+    const start = part.start;
+    const end = every ? part.end : Math.min(part.end, start + MOST - 1);
+    headers.set('content-range', `bytes ${start}-${end}/${size}`);
+    if (every) return new Response(whole.body, { status: 206, headers });
+    await whole.body.cancel(); // only its headers were needed
     const { readable, writable } = new FixedLengthStream(end - start + 1);
-    send(whole.body, start, end - start + 1, end === size - 1, writable).catch(() => {}); // runs while the answer is being sent
+    const at = new URL(request.url);
+    const piece = (i: number) => env.ASSETS.fetch(new Request(new URL(pieceAt(at.pathname, i), at.origin), { redirect: 'manual' }));
+    void send(piece, start, end, size, writable); // runs while the answer is being sent
     return new Response(readable, { status: 206, headers });
   },
 };

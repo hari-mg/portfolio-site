@@ -2,7 +2,8 @@
 // Decision each feeds: whether the kit is ready for the first release once sample 1 is live and Hari says yes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkFilms, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
+import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkFilms, filmPieces, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
+import { PIECE, pieceAt } from '../hosting/pieces.ts';
 
 const THEME = '<script>(function(){document.documentElement.dataset.theme="light"})()</script>';
 const page = (extra = '') => `<!DOCTYPE html><html><head>${THEME}<script src="/assets/site.js" defer></script></head><body>x${extra}</body></html>`;
@@ -381,14 +382,22 @@ test('licence: none granted (Hari, 2026-12-16: "No licence"); the README says so
   assert.ok(existsSync('scripts/public/README.md'));
 });
 
-test('films: the build writes each film\'s size where hosting/films.ts reads it; the check notices a wrong or missing one', () => {
-  const film = { path: '/samples/a/video/f.mp4', size: 1234 };
-  const h = buildHeaders([page()], [film]);
-  assert.equal(headersFor(h, film.path)['x-film-size'], '1234');
+test('films: the build writes each film\'s size and pieces where hosting/films.ts reads them; the check notices a wrong or missing one', () => {
+  const bytes = Buffer.alloc(2 * PIECE + 34, 'film ');
+  const cut = filmPieces('/samples/a/video/f.mp4', bytes);
+  assert.deepEqual(cut.map((p) => [p.path, p.bytes.length]), [[pieceAt('/samples/a/video/f.mp4', 0), PIECE], [pieceAt('/samples/a/video/f.mp4', 1), PIECE], [pieceAt('/samples/a/video/f.mp4', 2), 34]]);
+  assert.equal(filmPieces('/f.mp4', bytes.subarray(0, 2 * PIECE)).length, 2, 'no empty piece after an even cut');
+  const film = { path: '/samples/a/video/f.mp4', bytes, pieces: cut };
+  const h = buildHeaders([page()], [{ path: film.path, size: bytes.length }]);
+  assert.equal(headersFor(h, film.path)['x-film-size'], String(bytes.length));
   assert.equal(headersFor(h, '/samples/a/video/f.vtt')['x-film-size'], undefined);
+  assert.equal(headersFor(h, cut[0].path)['x-film-size'], undefined);
   assert.deepEqual(checkHeaders(h, [page()]), []);
   assert.deepEqual(checkFilms(h, [film]), []);
-  assert.match(checkFilms(h, [{ ...film, size: 1235 }]).join(), /1234.*1235/);
+  assert.match(checkFilms(h, [{ ...film, bytes: bytes.subarray(1) }]).join(), /_headers says/);
   assert.match(checkFilms(buildHeaders([page()]), [film]).join(), /no size/);
-  assert.match(checkFilms(h, [{ path: '/samples/a/img/f.mp4', size: 1 }]).join(), /outside/);
+  assert.match(checkFilms(h, [{ ...film, path: '/samples/a/img/f.mp4' }]).join(), /outside/);
+  const changed = Buffer.from(cut[1].bytes); changed[7] ^= 1;
+  for (const pieces of [[], cut.slice(0, 2), [...cut, { path: pieceAt(film.path, 3), bytes: Buffer.from('x') }], [cut[0], { ...cut[1], bytes: changed }, cut[2]], [cut[1], cut[0], cut[2]]])
+    assert.match(checkFilms(h, [{ ...film, pieces }]).join(), /pieces/);
 });

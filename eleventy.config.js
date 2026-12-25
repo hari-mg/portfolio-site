@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import Image from '@11ty/eleventy-img';
 import { loadRecords } from './scripts/records.ts';
 import { smartQuotes } from './scripts/typography.ts';
-import { buildHeaders, buildRedirects } from './scripts/kit.ts';
+import { buildHeaders, buildRedirects, filmPieces } from './scripts/kit.ts';
 
 const OUT = process.env.SITE_OUT ?? 'dist';
 // Responsive pictures (SPEC section 6): each record PNG becomes AVIF and WebP at several widths plus one JPEG
@@ -80,6 +80,9 @@ export default function (config) {
     const html = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? html(join(dir, e.name)) : e.name.endsWith('.html') ? [readFileSync(join(dir, e.name), 'utf8')] : []);
     const films = existsSync(`${OUT}/samples`) ? readdirSync(`${OUT}/samples`, { recursive: true }).map(String).filter((f) => /^[^/]+\/video\/[^/]+\.mp4$/.test(f)).sort() : [];
+    for (const f of films) {
+      for (const p of filmPieces(`/samples/${f}`, readFileSync(`${OUT}/samples/${f}`))) { mkdirSync(dirname(OUT + p.path), { recursive: true }); writeFileSync(OUT + p.path, p.bytes); }
+    }
     writeFileSync(`${OUT}/_headers`, buildHeaders(html(OUT), films.map((f) => ({ path: `/samples/${f}`, size: statSync(`${OUT}/samples/${f}`).size }))));
     writeFileSync(`${OUT}/_redirects`, buildRedirects());
   });

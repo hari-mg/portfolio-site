@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import films, { partOf } from '../hosting/films.ts';
+import { MOST, PIECE, pieceAt } from '../hosting/pieces.ts';
 
 test('films: which part of the file a request asks for', () => {
   const cases: [string | null, ReturnType<typeof partOf>][] = [
@@ -45,4 +46,39 @@ test('films: what is passed on untouched, and what is never read to find out', a
   assert.deepEqual([unsized.status, unsized.headers.get('accept-ranges')], [200, null]);
   assert.deepEqual(read, [], 'none of these read the film');
   for (const status of [404, 304, 301]) assert.equal((await ask(env(status, { 'x-film-size': '10' }), { range: 'bytes=0-1' })).status, status);
+});
+
+// Reading the film up to the point asked for took over the free plan's 10 ms near its end (live, 2026-12-25), so the
+// script reads only the pieces the part lies in, and the whole film only when all of it is asked for.
+test('films: only the pieces a part lies in are read, and joined right; the film itself never is', async () => {
+  (globalThis as any).FixedLengthStream = class extends TransformStream<Uint8Array, Uint8Array> { constructor() { super(); } };
+  const size = 3 * PIECE + 500;
+  const film = Uint8Array.from({ length: size }, (_, i) => (i * 7 + (i >> 11)) % 251);
+  let read: string[] = [];
+  let missing = '';
+  const at = '/samples/a/video/f.mp4';
+  const env = { ASSETS: { fetch: async (r: Request) => {
+    const p = new URL(r.url).pathname;
+    if (p === at) return new Response(new ReadableStream<Uint8Array>({ pull(c) { read.push('film'); c.enqueue(film); c.close(); } }, { highWaterMark: 0 }), { headers: { 'x-film-size': String(size) } });
+    read.push(p.slice(at.length));
+    const i = [0, 1, 2, 3].find((n) => pieceAt(at, n) === p);
+    return i === undefined || p === missing ? new Response('no such page', { status: 404 }) : new Response(film.slice(i * PIECE, (i + 1) * PIECE));
+  } } };
+  const ask = (range: string) => films.fetch(new Request(`https://x.test${at}?v=1#t=5`, { headers: { range } }), env);
+  const cases: [string, number, number, number[]][] = [
+    [`bytes=${3 * PIECE + 100}-`, 3 * PIECE + 100, size - 1, [3]], [`bytes=${size - 1}-`, size - 1, size - 1, [3]], ['bytes=0-1', 0, 1, [0]],
+    [`bytes=${PIECE - 1}-${PIECE}`, PIECE - 1, PIECE, [0, 1]], [`bytes=${PIECE}-${2 * PIECE - 1}`, PIECE, 2 * PIECE - 1, [1]],
+    // A longer part comes in answers of at most MOST bytes; the browser asks for the next.
+    ['bytes=5-', 5, MOST + 4, [0, 1, 2]], [`bytes=${PIECE + 9}-${3 * PIECE + 200}`, PIECE + 9, 3 * PIECE + 8, [1, 2, 3]], [`bytes=0-${size - 2}`, 0, MOST - 1, [0, 1]],
+  ];
+  for (const [range, start, end, pieces] of cases) {
+    read = [];
+    const r = await ask(range);
+    assert.deepEqual([r.status, r.headers.get('content-range')], [206, `bytes ${start}-${end}/${size}`], range);
+    assert.ok(Buffer.from(await r.arrayBuffer()).equals(Buffer.from(film.slice(start, end + 1))), range);
+    assert.deepEqual(read, pieces.map((i) => pieceAt('', i)), range);
+  }
+  // A piece that is not there ends the answer with an error, never with another page's bytes in the film.
+  missing = pieceAt(at, 1);
+  await assert.rejects(async () => (await ask(`bytes=9-`)).arrayBuffer());
 });

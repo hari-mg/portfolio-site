@@ -9,7 +9,7 @@ projects with made-up data, built to show how he works.
 - Tests: unit tests (`node --test test/`), page checks (`scripts/check.ts`: no contact details, results shown only
   when true at 100%, every feature with a picture, links that resolve, the security headers), and browser tests with
   Playwright and axe (`e2e/`: six widths, two themes, keyboard, 200% text, print, no script, the security policy).
-- Served as static files by Cloudflare, with one small script that lets a viewer skip in a film (`hosting/films.ts`).
+- Served as static files by Cloudflare, with one small script that lets a viewer skip in a film (`hosting/`).
   The look and its tokens: `DESIGN.md`.
 
 Tested on Node 26 (it runs the TypeScript files directly, with no build step for them).
