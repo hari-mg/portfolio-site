@@ -30,9 +30,10 @@ test('the test server runs the site\'s own wrangler settings, only its files fol
   expect(local.assets.directory).toBe('../dist-preview');
   // The site's custom domain (the move off the placeholder, 2026-12-17) belongs to the deployed Worker only; the local
   // server answers on 127.0.0.1 and attaches no domain.
+  expect(local.main).toBe(`../${site.main}`);
   expect(local.routes).toBeUndefined();
   expect(site.routes).toEqual([{ pattern: 'hariharanmohan.com', custom_domain: true }]);
-  for (const c of [site, local]) { delete c.$schema; delete c.assets.directory; delete c.routes; }
+  for (const c of [site, local]) { delete c.$schema; delete c.assets.directory; delete c.routes; delete c.main; }
   expect(local).toEqual(site);
 });
 
@@ -104,4 +105,72 @@ test('served by wrangler, every page and a full-size picture load with no policy
   await page.goto(W + full!, { waitUntil: 'load' });
   expect(await page.evaluate(() => { const i = document.querySelector('img'); return !!i && i.naturalWidth > 0; }), full!).toBe(true);
   expect(errors).toEqual([]);
+});
+
+// The film script (hosting/films.ts) on Cloudflare's own runtime: skipping in Chrome needs the part asked for.
+test('a film is sent in the parts asked for, byte for byte, with the site\'s own headers', async ({ request }) => {
+  const at = '/samples/booking-assistant/video/walkthrough.mp4';
+  const film = readFileSync(`${DIR}${at}`);
+  const size = film.length;
+  const want = headersFor(readFileSync(`${DIR}/_headers`, 'utf8'), at);
+  const mb = 1 << 20;
+  const parts: [string, number, number][] = [
+    ['bytes=0-', 0, size - 1], ['bytes=0-1', 0, 1], [`bytes=${size - 1}-`, size - 1, size - 1], ['bytes=-5000', size - 5000, size - 1],
+    [`bytes=${mb}-${2 * mb - 1}`, mb, 2 * mb - 1], ['bytes=123-9999999', 123, 9999999], [`bytes=${size - 3 * mb - 7}-`, size - 3 * mb - 7, size - 1], ['bytes=9000000-99999999', 9000000, size - 1],
+  ];
+  for (const [range, start, end] of parts) {
+    const r = await request.get(W + at, { headers: { range } });
+    expect(r.status(), range).toBe(206);
+    expect(r.headers()['content-range'], range).toBe(`bytes ${start}-${end}/${size}`);
+    expect(r.headers()['content-length'], range).toBe(String(end - start + 1));
+    expect(film.subarray(start, end + 1).equals(await r.body()), range).toBe(true);
+    for (const name of SET.filter((n) => want[n] !== undefined)) expect(r.headers()[name], `${range} ${name}`).toBe(want[name]);
+    expect(r.headers()['content-type'], range).toBe('video/mp4');
+  }
+  const whole = await request.get(W + at);
+  expect(whole.status()).toBe(200);
+  expect(whole.headers()['accept-ranges']).toBe('bytes');
+  expect(whole.headers()['x-film-size'], 'the size is for the script alone').toBeUndefined();
+  expect(film.equals(await whole.body())).toBe(true);
+  const past = await request.get(W + at, { headers: { range: `bytes=${size}-` } });
+  expect([past.status(), past.headers()['content-range']]).toEqual([416, `bytes */${size}`]);
+  // The same film again costs nothing, a changed one is sent whole, and an address with no film gets the 404 page.
+  const etag = whole.headers().etag;
+  expect((await request.get(W + at, { headers: { 'if-none-match': etag } })).status()).toBe(304);
+  expect((await request.get(W + at, { headers: { range: 'bytes=5-9', 'if-range': etag } })).status()).toBe(206);
+  expect((await request.get(W + at, { headers: { range: 'bytes=5-9', 'if-range': '"older"' } })).status()).toBe(200);
+  const none = await request.get(`${W}/samples/booking-assistant/video/none.mp4`, { headers: { range: 'bytes=0-1' } });
+  expect(none.status()).toBe(404);
+  expect(await none.text()).toBe(readFileSync(`${DIR}/404.html`, 'utf8'));
+  const head = await request.head(W + at);
+  // No length there: Cloudflare leaves it off a HEAD answer for every file, with or without the script (2026-12-25).
+  expect([head.status(), head.headers()['content-type'], head.headers()['accept-ranges']]).toEqual([200, 'video/mp4', 'bytes']);
+  // Only films go through the script, which marks what it answers: pages, pictures, the captions, the 404 page and the
+  // redirects are answered without it, and ask for no part of the free script runs.
+  const pic = addresses().find((a) => /\.webp$/.test(a))!;
+  for (const a of ['/', '/samples/booking-assistant/', pic, at.replace('.mp4', '.vtt'), '/no-such-page/', '/samples/', '/assets/site.js'])
+    expect((await request.get(W + a, { maxRedirects: 0, headers: { range: 'bytes=0-1' } })).headers()['accept-ranges'], a).toBeUndefined();
+});
+
+// What the script is for. Without it (the plain test server on 8095, which sends the whole file as Cloudflare does by
+// itself) Chrome lands back at the start; if that line ever fails, browsers no longer need the script.
+test('skipping in the film: ahead, near the end and back, the film goes on from there', async ({ page }) => {
+  const skip = async (base: string, to: number) => {
+    const film = page.locator('.film video');
+    if (!page.url().startsWith(base)) {
+      await page.goto(`${base}/samples/booking-assistant/`);
+      await film.evaluate((v: HTMLVideoElement) => { v.muted = true; return v.play(); });
+      await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2);
+    }
+    return film.evaluate((v: HTMLVideoElement, t) => new Promise<number>((done) => {
+      v.addEventListener('seeked', () => setTimeout(() => done(v.currentTime), 700), { once: true });
+      v.currentTime = t;
+    }), to);
+  };
+  expect(await skip('http://127.0.0.1:8095', 100), 'without the script').toBeLessThan(10);
+  for (const to of [100, 125, 20, 60]) {
+    const at = await skip(W, to);
+    expect(at, `skipped to ${to}`).toBeGreaterThan(to);
+    expect(at, `skipped to ${to}`).toBeLessThan(to + 3);
+  }
 });

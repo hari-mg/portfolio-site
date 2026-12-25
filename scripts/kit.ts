@@ -31,7 +31,7 @@ const countsVisits = (pages: string[]) => pages.some((h) => h.includes(COUNTED))
  *  counted, Cloudflare's own counter (added at the edge) may load from static.cloudflareinsights.com; it reports to
  *  the site's own /cdn-cgi/rum, so connect-src stays 'self' (Cloudflare's Web Analytics FAQ; analytics test
  *  2026-12-18, Hari: "Yes, build the fix"). */
-export function buildHeaders(pages: string[]): string {
+export function buildHeaders(pages: string[], films: Film[] = []): string {
   const beacon = countsVisits(pages);
   const csp = [
     "default-src 'none'",
@@ -68,8 +68,22 @@ export function buildHeaders(pages: string[]): string {
     '# The font keeps its name when it changes, so it is cached for 30 days only.',
     '/assets/fonts/*',
     `  Cache-Control: ${MONTH}`,
+    ...(films.length ? ['# Each film\'s size, for hosting/films.ts, which takes the line off again: Cloudflare does not tell a script a file\'s size.'] : []),
+    ...films.flatMap((f) => [f.path, `  X-Film-Size: ${f.size}`]),
     '',
   ].join('\n');
+}
+
+/** A film as the host serves it: its address and its size in bytes. */
+export type Film = { path: string; size: number };
+
+/** Problems with the films in a build: each must be where hosting/films.ts runs, with its true size in `_headers`. */
+export function checkFilms(headers: string, films: Film[]): string[] {
+  return films.flatMap((f) => {
+    if (!/^\/samples\/[^/]+\/video\/[^/]+\.mp4$/.test(f.path)) return [`${f.path}: a film outside samples/<slug>/video/, where nobody could skip in it`];
+    const size = headersFor(headers, f.path)['x-film-size'];
+    return size === String(f.size) ? [] : [`${f.path}: _headers says ${size ?? 'no size'}, the film has ${f.size} bytes`];
+  });
 }
 
 /** Problems with a `_headers` file against the pages it serves. */
@@ -137,7 +151,7 @@ export function checkRedirects(text: string): string[] {
 /** What goes into the public copy of the code (SPEC section 6, Public code): the code, its tests, the content and the
  *  look; never the working notes, the spec with its personal facts, the run notes or the daily check. A list of what
  *  may go, so a new file stays private until it is added here. */
-const PUBLIC_DIRS = ['src/', 'scripts/', 'schema/', 'test/', 'e2e/', 'content/', 'fixtures/'];
+const PUBLIC_DIRS = ['src/', 'scripts/', 'schema/', 'test/', 'e2e/', 'content/', 'fixtures/', 'hosting/'];
 const PUBLIC_FILES = ['.gitignore', 'DESIGN.md', 'package.json', 'package-lock.json', 'tsconfig.json', 'eleventy.config.js', 'playwright.config.ts', 'wrangler.jsonc'];
 export function publicFiles(tracked: string[]): string[] {
   return tracked.filter((f) => PUBLIC_FILES.includes(f) || PUBLIC_DIRS.some((d) => f.startsWith(d)));
@@ -256,13 +270,17 @@ export function checkWorkflow(yml: string): string[] {
   return errors;
 }
 
-/** wrangler.jsonc: a Worker that only serves the built files (SPEC section 6, Hosting), on one custom domain, the apex
+/** wrangler.jsonc: a Worker that serves the built files, with one script for films (SPEC section 6, Hosting), on one custom domain, the apex
  *  (the move off the placeholder, Hari 2026-12-17: "Yes, start the move"); www is not attached: a Cloudflare rule
  *  redirects it to the apex (RELEASE.md). */
 export function checkWrangler(jsonc: string): string[] {
   const c = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, ''));
   const errors: string[] = [];
-  if (c.main) errors.push('a Worker script is set: the site is static files only');
+  // One script, for films only (Hari, 2026-12-25: "Add the film fix too"). A wider pattern would send pages through it,
+  // and count them toward the account's free script runs a day.
+  if (c.main !== 'hosting/films.ts') errors.push('main is not hosting/films.ts, the one script the site runs');
+  if (JSON.stringify(c.assets?.run_worker_first) !== '["/samples/*/video/*.mp4"]') errors.push('run_worker_first is not exactly the films, "/samples/*/video/*.mp4"');
+  if (c.assets?.binding !== 'ASSETS') errors.push('assets.binding is not "ASSETS", which the film script reads files through');
   if (c.assets?.directory !== './dist-release') errors.push('assets.directory is not ./dist-release (the copy only the release check writes)');
   if (c.assets?.not_found_handling !== '404-page') errors.push('not_found_handling is not "404-page"');
   if (c.assets?.html_handling !== 'auto-trailing-slash') errors.push('html_handling is not "auto-trailing-slash"');

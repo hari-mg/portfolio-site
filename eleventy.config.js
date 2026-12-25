@@ -1,5 +1,5 @@
 // Eleventy builds plain HTML into dist/ from the checked sample records (SPEC.md section 6).
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import Image from '@11ty/eleventy-img';
 import { loadRecords } from './scripts/records.ts';
@@ -79,7 +79,8 @@ export default function (config) {
     // carries the hash of the inline theme script and allows Cloudflare's counter only when the pages say visits are counted.
     const html = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? html(join(dir, e.name)) : e.name.endsWith('.html') ? [readFileSync(join(dir, e.name), 'utf8')] : []);
-    writeFileSync(`${OUT}/_headers`, buildHeaders(html(OUT)));
+    const films = existsSync(`${OUT}/samples`) ? readdirSync(`${OUT}/samples`, { recursive: true }).map(String).filter((f) => /^[^/]+\/video\/[^/]+\.mp4$/.test(f)).sort() : [];
+    writeFileSync(`${OUT}/_headers`, buildHeaders(html(OUT), films.map((f) => ({ path: `/samples/${f}`, size: statSync(`${OUT}/samples/${f}`).size }))));
     writeFileSync(`${OUT}/_redirects`, buildRedirects());
   });
 

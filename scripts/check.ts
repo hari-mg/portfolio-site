@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 import { checkContact, checkDemoLinks, checkFeatures, checkHomeResults, checkLabel, checkTokens, idsOf, linkTargets, textOf } from './checks.ts';
 import { FIXTURES, loadRecords, PREVIEW } from './records.ts';
-import { checkHeaders, checkRedirects, unhashedPictures } from './kit.ts';
+import { checkFilms, checkHeaders, checkRedirects, unhashedPictures } from './kit.ts';
 
 const dist = process.argv[2] ?? 'dist';
 // Each folder is checked only as what it is, so a setting left in the shell cannot pass a preview or fixture build
@@ -71,7 +71,12 @@ const htmls = pages.map((p) => readFileSync(p, 'utf8'));
 // Every page's address, as Cloudflare resolves the rules for it (the 404 page answers any missing address).
 const addresses = pages.map((p) => { const r = relative(dist, p).split(sep).join('/'); return r === '404.html' ? '/no-such-page/' : `/${r.replace(/index\.html$/, '')}`; });
 if (!existsSync(join(dist, '_headers'))) problems.push('_headers is missing');
-else add('_headers', checkHeaders(readFileSync(join(dist, '_headers'), 'utf8'), htmls, addresses));
+else {
+  const headers = readFileSync(join(dist, '_headers'), 'utf8');
+  add('_headers', checkHeaders(headers, htmls, addresses));
+  // The made-up fixtures keep a stand-in for a film beside their pictures.
+  if (wanted !== 'fixtures') add('films', checkFilms(headers, files.filter((f) => f.endsWith('.mp4')).map((f) => ({ path: `/${relative(dist, f).split(sep).join('/')}`, size: statSync(f).size }))));
+}
 if (!existsSync(join(dist, '_redirects'))) problems.push('_redirects is missing');
 else add('_redirects', checkRedirects(readFileSync(join(dist, '_redirects'), 'utf8')));
 // Pictures under the year-long cache must change name when they change (fixtures use plain SVG names).

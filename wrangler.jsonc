@@ -1,15 +1,20 @@
-// hariharanmohan.com: a Cloudflare Worker that only serves the built files (SPEC.md section 6, Hosting), from
+// hariharanmohan.com: a Cloudflare Worker that serves the built files (SPEC.md section 6, Hosting), from
 // dist-release/: the copy of dist/ the release check makes once every check has passed, and nothing else writes.
-// No Worker script, no storage. The apex is its custom domain (Hari, 2026-12-17: "Yes, start the move"); www redirects
+// One script, hosting/films.ts, for films only: it lets a viewer skip in them (Hari, 2026-12-25: "Add the film fix
+// too"). Only those addresses count toward the account's 100,000 free script runs a day, shared with the demos; past that,
+// films stop until midnight UTC (429, Cloudflare's docs) and every other file, free and unlimited, still works. No storage. The apex is its custom domain (Hari, 2026-12-17: "Yes, start the move"); www redirects
 // to it by a Cloudflare rule; the workers.dev address is off (Hari, 2026-12-18: "Yes, switch it off"). Checked by
 // test/kit.test.ts (checkWrangler).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hariharanmohan-site",
   "routes": [{ "pattern": "hariharanmohan.com", "custom_domain": true }],
+  "main": "hosting/films.ts",
   "compatibility_date": "2026-12-16",
   "assets": {
     "directory": "./dist-release",
+    "binding": "ASSETS",
+    "run_worker_first": ["/samples/*/video/*.mp4"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },

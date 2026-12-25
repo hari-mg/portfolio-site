@@ -2,7 +2,7 @@
 // Decision each feeds: whether the kit is ready for the first release once sample 1 is live and Hari says yes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
+import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkFilms, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
 
 const THEME = '<script>(function(){document.documentElement.dataset.theme="light"})()</script>';
 const page = (extra = '') => `<!DOCTYPE html><html><head>${THEME}<script src="/assets/site.js" defer></script></head><body>x${extra}</body></html>`;
@@ -84,9 +84,9 @@ test('public copy: code, content and tests go; working notes, the daily check an
     'research/2026-12-16-hosting.md', '.github/workflows/demo-check.yml', 'DESIGN.md', 'package.json', 'package-lock.json',
     'tsconfig.json', 'eleventy.config.js', 'playwright.config.ts', 'wrangler.jsonc', '.gitignore', 'src/index.njk',
     'scripts/kit.ts', 'schema/sample.schema.json', 'test/kit.test.ts', 'e2e/site.spec.ts', 'content/samples/doc-qa/sample.json',
-    'fixtures/samples/fixture-one/sample.json', 'notes.txt'];
+    'fixtures/samples/fixture-one/sample.json', 'hosting/films.ts', 'notes.txt'];
   assert.deepEqual(publicFiles(tracked).sort(), ['.gitignore', 'DESIGN.md', 'content/samples/doc-qa/sample.json', 'e2e/site.spec.ts',
-    'eleventy.config.js', 'fixtures/samples/fixture-one/sample.json', 'package-lock.json', 'package.json', 'playwright.config.ts',
+    'eleventy.config.js', 'fixtures/samples/fixture-one/sample.json', 'hosting/films.ts', 'package-lock.json', 'package.json', 'playwright.config.ts',
     'schema/sample.schema.json', 'scripts/kit.ts', 'src/index.njk', 'test/kit.test.ts', 'tsconfig.json', 'wrangler.jsonc']);
 });
 
@@ -231,7 +231,12 @@ test('wrangler.jsonc: static files from dist-release only (the copy the release 
   // Recheck, 2026-12-16: deploying dist/ let a rebuild after the check go out; only the release check writes dist-release/.
   assert.match(checkWrangler(text.replace('"./dist-release"', '"./dist"')).join('\n'), /dist-release/);
   assert.match(checkWrangler(text.replace('"preview_urls": false', '"preview_urls": true')).join('\n'), /preview_urls/);
-  assert.match(checkWrangler(text.replace('{', '{ "main": "src/index.ts",')).join('\n'), /script/);
+  // One script, for films only (Hari, 2026-12-25: "Add the film fix too"): never another one, never for the pages.
+  assert.match(checkWrangler(text.replace('"hosting/films.ts"', '"src/index.ts"')).join('\n'), /script/);
+  assert.match(checkWrangler(text.replace('"main": "hosting/films.ts",', '')).join('\n'), /script/);
+  for (const wide of ['true', '["/*"]', '["/samples/*"]', '["/samples/*/video/*.mp4", "/"]'])
+    assert.match(checkWrangler(text.replace('["/samples/*/video/*.mp4"]', wide)).join('\n'), /run_worker_first/, wide);
+  assert.match(checkWrangler(text.replace('"binding": "ASSETS",', '')).join('\n'), /binding/);
   // The move off the placeholder (Hari, 2026-12-17: "Yes, start the move"): the apex only, as a custom domain; www is
   // not attached, a Cloudflare rule redirects it to the apex (RELEASE.md, the first release, step 5).
   const routes = '"routes": [{ "pattern": "hariharanmohan.com", "custom_domain": true }]';
@@ -374,4 +379,16 @@ test('licence: none granted (Hari, 2026-12-16: "No licence"); the README says so
   assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).license, 'UNLICENSED');
   assert.equal(JSON.parse(readFileSync('package-lock.json', 'utf8')).packages[''].license, 'UNLICENSED');
   assert.ok(existsSync('scripts/public/README.md'));
+});
+
+test('films: the build writes each film\'s size where hosting/films.ts reads it; the check notices a wrong or missing one', () => {
+  const film = { path: '/samples/a/video/f.mp4', size: 1234 };
+  const h = buildHeaders([page()], [film]);
+  assert.equal(headersFor(h, film.path)['x-film-size'], '1234');
+  assert.equal(headersFor(h, '/samples/a/video/f.vtt')['x-film-size'], undefined);
+  assert.deepEqual(checkHeaders(h, [page()]), []);
+  assert.deepEqual(checkFilms(h, [film]), []);
+  assert.match(checkFilms(h, [{ ...film, size: 1235 }]).join(), /1234.*1235/);
+  assert.match(checkFilms(buildHeaders([page()]), [film]).join(), /no size/);
+  assert.match(checkFilms(h, [{ path: '/samples/a/img/f.mp4', size: 1 }]).join(), /outside/);
 });
