@@ -33,6 +33,10 @@ eleventyComputed:
 {%- if i %}<div class="pic{% if i.tall %} tall{% endif %}">{{ pic(s.slug, i, sizes=sizes, full=true, cap=cap) }}</div>
 {%- else %}<p class="vid"><a class="link" href="/samples/{{ s.slug }}/{{ f.video.file }}#t={{ f.video.seconds }}">Shown in the video at {{ f.video.seconds | mmss }}</a></p>{% endif -%}
 {%- endmacro -%}
+{#- What the demo leaves out, said with the feature (D-59): the whole of it, or one part of a feature that is in the demo. -#}
+{%- macro offLine(f) -%}
+<p class="off">{% if f.not_in_demo.startsWith("Not in this demo:") %}<strong>Not in this demo:</strong>{{ f.not_in_demo.slice(17) }}{% else %}{{ f.not_in_demo }}{% endif %}</p>
+{%- endmacro -%}
 <section class="hero s">
 <div class="sh">
 <h1>{{ s.title | nw | safe }}</h1>
@@ -72,7 +76,7 @@ eleventyComputed:
 </div>{% endif %}
 {%- if more.length %}
 <ul class="more" role="list">
-{%- for f in more %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p></li>{% endfor %}
+{%- for f in more %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p>{% if f.not_in_demo %}{{ offLine(f) }}{% endif %}</li>{% endfor %}
 </ul>{% endif %}
 </section>
 <section class="block report"><h2 id="results">Test results, two models</h2>
@@ -108,7 +112,7 @@ eleventyComputed:
 {%- if off.length %}
 
 <section class="block"><h2 id="off">Built and tested, kept out of the public demo</h2><ul class="more" role="list">
-{%- for f in off %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p><p class="off">{% if f.not_in_demo.startsWith("Not in this demo:") %}<strong>Not in this demo:</strong>{{ f.not_in_demo.slice(17) }}{% else %}{{ f.not_in_demo }}{% endif %}</p></li>{% endfor %}
+{%- for f in off %}<li data-feature="{{ f.id }}"{% if f.image.wide %} class="wide"{% endif %}>{{ media(f, sizesOf(f), 320) }}<h3>{{ f.feature | nw | safe }}</h3><p>{{ f.benefit }}</p>{{ offLine(f) }}</li>{% endfor %}
 </ul></section>
 {%- endif %}
 

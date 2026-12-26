@@ -179,7 +179,7 @@ export function checkFeatures(r: any, html: string): string[] {
   for (const f of r.features) {
     if (!html.includes(`data-feature="${f.id}"`)) errors.push(`${r.slug}: feature "${f.id}" is not on the page`);
     // Spaces collapsed: a tag inside the line (the bold "Not in this demo:") becomes a space in textOf.
-    if (!f.in_demo && !plainQuotes(text).replace(/\s+/g, ' ').includes(plainQuotes(f.not_in_demo).replace(/\s+/g, ' '))) errors.push(`${r.slug}: feature "${f.id}" is off the demo but its "Not in this demo" line is missing`);
+    if (f.not_in_demo && !plainQuotes(text).replace(/\s+/g, ' ').includes(plainQuotes(f.not_in_demo).replace(/\s+/g, ' '))) errors.push(`${r.slug}: feature "${f.id}" has something the demo leaves out, but its "Not in this demo" line is missing`);
   }
   return errors;
 }

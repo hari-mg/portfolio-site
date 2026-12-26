@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 const BASE = 'http://127.0.0.1:8095';
 const THEMES = ['light', 'dark'] as const;
-const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/'], ['404', '/no-such-page/']] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['client-projects', '/samples/client-projects/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/'], ['404', '/no-such-page/']] as const;
 const SHOTS = 'review-shots/batch-3';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -42,7 +42,7 @@ test('print: no header, footer, viewer list or buttons; every sample prints; cap
     for (const sel of ['.skip', '.top', 'body > footer', '.theme', '.vlist', '.acts .btn']) {
       for (const el of await page.locator(sel).all()) await expect(el, `${name}: ${sel}`).toBeHidden();
     }
-    if (name === 'home') { await expect(page.locator('.stage .vp')).toHaveCount(4); for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible(); }
+    if (name === 'home') { await expect(page.locator('.stage .vp')).toHaveCount(5); for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible(); }
     // The misses fold on screen but print in full (step 2 build review).
     if (name !== 'home') for (const li of await page.locator('.misses2 li').all()) await expect(li, `${name}: a miss left off the paper`).toBeVisible();
     // Every sample page says it is a sample, on paper too, in dark ink (the browser drops background colours).
@@ -119,9 +119,9 @@ test.describe('with script off', () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(BASE + '/');
-      await expect(page.locator('.stage .vp')).toHaveCount(4);
+      await expect(page.locator('.stage .vp')).toHaveCount(5);
       for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible();
-      for (const [name, path] of PAGES.slice(1, 5)) {
+      for (const [name, path] of PAGES.slice(1, 6)) {
         await page.goto(BASE + path);
         const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-feature], .report, h2')].filter((e) => !(e as HTMLElement).offsetParent).length);
         expect(hidden, `${name} at ${width}`).toBe(0);

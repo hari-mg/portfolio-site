@@ -6,8 +6,9 @@ import { adaptLeadToCrm } from '../scripts/adapters/lead-to-crm.ts';
 import { adaptDocQa } from '../scripts/adapters/doc-qa.ts';
 import { adaptAgentApprovals } from '../scripts/adapters/agent-approvals.ts';
 import { adaptBookingAssistant } from '../scripts/adapters/booking-assistant.ts';
+import { adaptClientProjects } from '../scripts/adapters/client-projects.ts';
 import { pngSize, pictureFingerprint } from '../scripts/adapters/common.ts';
-import { validateRecord } from '../scripts/checks.ts';
+import { checkFeatures, validateRecord } from '../scripts/checks.ts';
 import { isLive } from '../scripts/records.ts';
 
 /** A 1-pixel-tall PNG header carrying the given size (only the IHDR bytes matter to pngSize). */
@@ -693,4 +694,82 @@ test('a sample held for Hari\'s yes is not listed, though its demo, code and rep
   const held = ba(undefined, { ...baWords, hold: 'waits for the yes to list it' }).record;
   assert.deepEqual(held.blockers, ['waits for the yes to list it']);
   assert.equal(isLive(held), false);
+});
+
+// Sample 3 (repo folder saas-app, page and demo client-projects): seven pass marks as counts with a bar in percent, and
+// features that are in the demo except for one part.
+const CP = { W: 'Claude Sonnet 5.6', D: 'Gemma 4 26B' };
+function cpReport(change: (r: any) => void = () => {}) {
+  const run = (role: string, model: string, lines: number, refused: number, usd: number) => ({
+    role, model, location: 'somewhere', run_date: role === 'working' ? '2026-12-24' : '2026-12-25', runs_per_case: 3, cases: 40, draft_usd: usd,
+    marks: [{ name: 'Lines', got: lines, of: 119, bar: '98%', pass: lines >= 117 }, { name: 'Refused', got: refused, of: 18, bar: '100%', pass: refused === 18 }],
+  });
+  const r: any = {
+    schema: 'saas-app-site-report/1', sample: 'saas-app', made_up_data: true, runs: [run('working', CP.W, 119, 18, 0.0072), run('demo', CP.D, 116, 17, 0.0003)],
+    misses: [{ id: 'HQ9', kind: 'question', about: 'Is Tom well?', models: [{ role: 'demo', model: CP.D, right_runs: 2, runs: 3, what_happened: 'It guessed.' }] }],
+  };
+  change(r);
+  return r;
+}
+const cpWords: any = {
+  slug: 'client-projects', number: 3, title: 'Client portal', line: 'Each line opens its note.', lede: 'AI writes the report and you approve it.',
+  company: 'Pellbridge', flow: { in: 'Updates', build: 'AI and checks', out: 'A report' }, featured: ['source'],
+  models: { [CP.W]: { name: CP.W, detail: 'through Claude Code' }, [CP.D]: { name: CP.D, detail: 'a local copy' } },
+  mark_names: { Lines: 'Report lines backed by a note', Refused: 'Questions refused' }, cost_name: 'Cost of a draft', report_note: '{cases} made-up cases, each run {runs} times.',
+  guarantees: [{ mark: 'Lines', text: 'No line said more than its notes', home: true }, { mark: 'Refused', text: 'Refused what it cannot know' }],
+  misses: { HQ9: { step: 'Answering the question' } }, problem: 'A made-up problem statement, long enough.', tested: ['Cases kept aside.'],
+};
+const cpFiles = (rel: any): Record<string, string | Buffer> => ({
+  'docs/release/release-report.json': JSON.stringify(rel),
+  'docs/features.json': JSON.stringify({ features: [
+    { id: 'source', feature: 'Each line opens its note', benefit: 'Your client checks it.', in_demo: true, shown: 'docs/shots/source.png', tests: ['a::b'] },
+    { id: 'plans', feature: 'Two plans with an allowance', benefit: 'The owner switches.', in_demo: true, not_in_demo: 'Not in this demo: taking payment.', shown: 'docs/shots/plans.png', tests: ['a::c'] },
+  ] }),
+  'docs/shots/shots.json': JSON.stringify({ shots: [{ file: 'docs/shots/hero.png', use: 'hero', alt: 'The report.' }, { file: 'docs/shots/source.png', feature: 'source', alt: 'A line and its note.' }, { file: 'docs/shots/plans.png', feature: 'plans', alt: 'Two plans.' }] }),
+  'docs/shots/hero.png': png(1600, 1000), 'docs/shots/source.png': png(1600, 1000), 'docs/shots/plans.png': png(1000, 700),
+});
+const cp = (rel: any = cpReport(), words: any = cpWords) => adaptClientProjects(reader(cpFiles(rel)), words, META);
+
+test('sample 3 adapter: maps the report into a valid record, each count with its target, and the cost with none', () => {
+  const r = cp().record;
+  assert.deepEqual(validateRecord(r), []);
+  assert.deepEqual(r.report.marks, [
+    { name: 'Report lines backed by a note', target: '98% or more', demo: { value: '116 of 119', met: false }, working: { value: '119 of 119', met: true } },
+    { name: 'Questions refused', target: 'All', demo: { value: '17 of 18', met: false }, working: { value: '18 of 18', met: true } },
+    { name: 'Cost of a draft', target: 'None set', demo: { value: 'US$0.0003' }, working: { value: 'US$0.0072' } },
+  ]);
+  assert.equal(r.report.note, '40 made-up cases, each run 3 times.');
+  assert.deepEqual(r.report.misses, [{ question: 'Is Tom well?', what_happened: 'Wrong in 1 of 3 runs. It guessed.', step: 'Answering the question', models: 'Demo model only' }]);
+  assert.deepEqual(r.blockers, ['no live demo yet', 'no public code yet']);
+});
+
+test('sample 3 adapter: a headline shows only while its mark held every time on the working model (D-63)', () => {
+  assert.deepEqual(cp().record.guarantees.map((g: any) => [g.text, g.count, g.of, g.home]), [['No line said more than its notes', 119, 119, true], ['Refused what it cannot know', 18, 18, undefined]]);
+  assert.deepEqual(cp(cpReport((r) => { r.runs[0].marks[1].got = 17; r.runs[0].marks[1].pass = false; r.misses[0].models.push({ role: 'working', model: CP.W, right_runs: 2, runs: 3, what_happened: 'It guessed.' }); })).record.guarantees.length, 1);
+  assert.throws(() => cp(undefined, { ...cpWords, guarantees: [{ mark: 'Nothing', text: 'Stands on nothing', home: true }] }), /does not have/);
+});
+
+test('sample 3 adapter: a feature that is in the demo except for one part keeps its line, and a page without the line fails', () => {
+  const r = cp().record, page = (line: string) => `<li data-feature="source"></li><li data-feature="plans"><p>${line}</p></li>`;
+  assert.deepEqual(r.features.map((f: any) => [f.in_demo, f.not_in_demo]), [[true, undefined], [true, 'Not in this demo: taking payment.']]);
+  assert.deepEqual(checkFeatures(r, page('<strong>Not in this demo:</strong> taking payment.')), []);
+  assert.match(checkFeatures(r, page('The owner switches.')).join(), /plans.*line is missing/);
+});
+
+test('sample 3 adapter: refuses a report it cannot read truthfully', () => {
+  const bad = (change: (r: any) => void, why: RegExp) => assert.throws(() => cp(cpReport(change)), why);
+  bad((r) => { r.schema = 'saas-app-site-report/2'; }, /schema/);
+  bad((r) => { r.made_up_data = false; }, /made-up data/);
+  bad((r) => { r.runs.pop(); }, /one working-model run and one demo-model run/);
+  bad((r) => { r.runs[1].marks[0].pass = true; }, /says passed=true/);
+  bad((r) => { r.runs[1].marks[0].bar = '90%'; r.runs[1].marks[0].pass = true; }, /different bars/);
+  bad((r) => { r.runs[1].marks.pop(); }, /no demo-model result/);
+  bad((r) => { r.runs[1].cases = 39; }, /same cases/);
+  bad((r) => { r.runs[0].model = 'Another'; }, /display name/);
+  bad((r) => { r.misses[0].id = 'HQ10'; }, /needs its step/);
+  bad((r) => { r.misses[0].models[0].right_runs = 3; }, /not a miss/);
+  bad((r) => { r.runs[0].draft_usd = 0; }, /no cost/);
+  bad((r) => { r.misses = []; }, /no miss explains it/);
+  bad((r) => { for (const x of r.runs) x.marks.pop(); }, /not in the report/);
+  bad((r) => { for (const x of r.runs) x.marks[1].name = 'Declined'; }, /no words for|not in the report/);
 });

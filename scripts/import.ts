@@ -7,18 +7,19 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { adaptAgentApprovals } from './adapters/agent-approvals.ts';
 import { adaptBookingAssistant } from './adapters/booking-assistant.ts';
+import { adaptClientProjects } from './adapters/client-projects.ts';
 import { adaptDocQa } from './adapters/doc-qa.ts';
 import { adaptLeadToCrm } from './adapters/lead-to-crm.ts';
 import type { Read } from './adapters/common.ts';
 import { validateRecord } from './checks.ts';
 import { matRecord } from './mat.ts';
 
-const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals, 'booking-assistant': adaptBookingAssistant };
+const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals, 'booking-assistant': adaptBookingAssistant, 'client-projects': adaptClientProjects };
 // A page is named after its demo's address (SPEC.md section 3); a repo folder with another name is given here.
-const FOLDER: Record<string, string> = { 'agent-approvals': 'agent-mcp' };
+const FOLDER: Record<string, string> = { 'agent-approvals': 'agent-mcp', 'client-projects': 'saas-app' };
 // The private working repo each import reads from, recorded as the record's source (the public copies carry no history,
 // so the imported commit exists only here).
-const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp', 'booking-assistant': 'hari-mg/booking-assistant' };
+const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp', 'booking-assistant': 'hari-mg/booking-assistant', 'client-projects': 'hari-mg/saas-app' };
 
 const args = process.argv.slice(2);
 const slug = args[0];

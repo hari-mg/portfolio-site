@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { buildHeaders, headersFor } from '../scripts/kit.ts';
 
 const BASE = 'http://127.0.0.1:8095';
-const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
+const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
 
 /** Serves every response with the headers Cloudflare would send for its address from this _headers file, and records
  *  each policy violation the browser reports. */

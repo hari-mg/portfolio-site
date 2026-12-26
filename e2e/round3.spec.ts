@@ -7,7 +7,7 @@ const PREVIEW = 'http://127.0.0.1:8095';
 const ONE = 'http://127.0.0.1:8094';
 const EIGHT = 'http://127.0.0.1:8091';
 const LAPTOPS = [[1440, 790], [1280, 720], [1366, 768], [1536, 864]] as const;
-const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
+const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
 
 async function eager(page: Page) {
   await page.evaluate(() => document.querySelectorAll<HTMLImageElement>('img').forEach((i) => { i.loading = 'eager'; }));
@@ -15,12 +15,12 @@ async function eager(page: Page) {
 }
 
 // Decision 1: the home page.
-test('home: four samples are shown in the viewer, on their own screen, in a band the full width of the window', async ({ page }) => {
+test('home: five samples are shown in the viewer, on their own screen, in a band the full width of the window', async ({ page }) => {
   for (const [width, height] of LAPTOPS) {
     await page.setViewportSize({ width, height });
     await page.goto(PREVIEW + '/');
     await expect(page.locator('.tile')).toHaveCount(0);
-    await expect(page.getByRole('tablist', { name: 'Four samples' }).getByRole('tab')).toHaveCount(4);
+    await expect(page.getByRole('tablist', { name: 'Five samples' }).getByRole('tab')).toHaveCount(5);
     const top = await page.locator('#work').evaluate((w) => w.getBoundingClientRect().top + scrollY);
     expect(top, `${width}x${height}: no sample on the first screen`).toBeGreaterThanOrEqual(height - 1);
     const band = await page.locator('#work').evaluate((w) => {
@@ -58,7 +58,7 @@ test('home: on a laptop the chosen sample fits its screen, in reading order: tit
   for (const [width, height] of LAPTOPS) {
     await page.setViewportSize({ width, height });
     await page.goto(PREVIEW + '/');
-    await expect(page.getByRole('tab')).toHaveCount(4);
+    await expect(page.getByRole('tab')).toHaveCount(5);
     for (const tab of await page.getByRole('tab').all()) {
       await tab.click();
       const parts = await page.evaluate(() => {
@@ -76,10 +76,47 @@ test('home: on a laptop the chosen sample fits its screen, in reading order: tit
   }
 });
 
+// Five samples (Hari, 2026-12-26: "A, titles only"): with every ticked line in it the list ran 55 px past a 1280 by 720 screen.
+test('home: from five samples on, the list shows picture, number and title only; the ticked line stays with the chosen sample', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const [site, count] of [[PREVIEW, 5], [EIGHT, 8]] as const) {
+    await page.goto(site + '/');
+    const tabs = page.getByRole('tab');
+    await expect(tabs).toHaveCount(count);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      await expect(tab.locator('.th')).toBeVisible();
+      await expect(tab.locator('.no')).toBeVisible();
+      await expect(tab.locator('.nm')).toBeVisible();
+      await expect(tab.locator('.tg')).toBeHidden();
+      expect((await tab.locator('.th').boundingBox())!.width).toBeCloseTo(96, 0);
+      await expect(page.locator('.vp.on .gu')).toBeVisible();
+    }
+  }
+  await page.goto(ONE + '/');
+  await expect(page.locator('.vlist .tg'), 'a short list keeps its ticked line').toBeVisible();
+});
+
+// Found 2026-12-26: a word kept whole is its own box, so the hover underline skipped it ("Lead-to-CRM automation").
+test('a hovered title is underlined from end to end, hyphenated words too', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const hovered = async (sel: string) => {
+    const el = page.locator(sel).filter({ hasText: 'Lead-to-CRM' }).filter({ visible: true }).first();
+    await el.hover();
+    return el.locator('.nw').first().evaluate((n) => { const a = getComputedStyle(n), b = getComputedStyle(n.closest('.nm, a')!); return { line: a.textDecorationLine, same: a.textUnderlineOffset === b.textUnderlineOffset && a.fontSize === b.fontSize }; });
+  };
+  await page.goto(PREVIEW + '/');
+  expect(await hovered('.vlist button'), 'the list').toEqual({ line: 'underline', same: true });
+  await page.goto(PREVIEW + '/#sample-lead-to-crm');
+  expect(await hovered('.vp h3 a'), 'the title link').toEqual({ line: 'underline', same: true });
+  await page.goto(PREVIEW + '/samples/doc-qa/');
+  expect(await hovered('.nxa'), 'next sample').toEqual({ line: 'underline', same: true });
+});
+
 test('home picture: a 16:10 crop of the screenshot, so its words show large; tabs keep the whole picture', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 790 });
   await page.goto(PREVIEW + '/');
-  await expect(page.getByRole('tab')).toHaveCount(4);
+  await expect(page.getByRole('tab')).toHaveCount(5);
   for (const tab of await page.getByRole('tab').all()) {
     await tab.click();
     const img = page.locator('.vp.on .frame img:visible');
@@ -148,7 +185,7 @@ test('sample hero picture: its frame hugs it on short laptop screens, and keeps 
 });
 
 test('case study lists on one column (tablet, phone): each picture takes the column width, its frame hugging it', async ({ page }) => {
-  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) for (const [width, height] of [[768, 1024], [390, 844]] as const) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) for (const [width, height] of [[768, 1024], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     await eager(page);
@@ -182,7 +219,7 @@ test('home with one sample: the same viewer, one tab', async ({ page }) => {
 });
 
 // Decision 3: the case studies.
-for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) {
+for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) {
   test(`${slug} lists: two columns on a laptop, each picture centred in a 16:10 frame and filling it, full-row strips last`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${PREVIEW}/samples/${slug}/`);
@@ -217,7 +254,7 @@ for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assista
 }
 
 test('case study: a rule over each section heading, "On this page" links to every section, then the next sample and all samples', async ({ page }) => {
-  for (const [slug, next] of [['doc-qa', 'lead-to-crm'], ['lead-to-crm', 'agent-approvals'], ['agent-approvals', 'booking-assistant'], ['booking-assistant', 'doc-qa']]) {
+  for (const [slug, next] of [['doc-qa', 'lead-to-crm'], ['lead-to-crm', 'client-projects'], ['client-projects', 'agent-approvals'], ['agent-approvals', 'booking-assistant'], ['booking-assistant', 'doc-qa']]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     const h2 = await page.locator('main h2').evaluateAll((hs) => hs.map((h) => ({ id: h.id, rule: getComputedStyle(h).borderTopWidth, text: (h as HTMLElement).innerText })));
@@ -243,7 +280,7 @@ test('case study: one sample has no "Next sample", only the way back to all samp
 
 test('case study: feature pictures are capped, wide ones at 480 px tall and phone-shaped ones at 512', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) {
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     await eager(page);
     const hs = await page.locator('.feat .pic').evaluateAll((ps) => ps.map((p) => ({ tall: p.classList.contains('tall'), h: Math.max(...[...p.querySelectorAll('img')].map((i) => i.getBoundingClientRect().height)) })));

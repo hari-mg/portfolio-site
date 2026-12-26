@@ -8,7 +8,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 const BASE = 'http://127.0.0.1:8095';
 const WIDTHS = [390, 768, 1024, 1280, 1440, 1920];
 const THEMES = ['light', 'dark'] as const;
-const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/']] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['client-projects', '/samples/client-projects/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/']] as const;
 const SHOTS = 'review-shots/batch-2';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -81,7 +81,7 @@ test('every picture frame shows a picture in both themes, with or without a dark
 test('every picture file the build serves draws visible pixels in the browser (AVIF, WebP and JPEG)', async ({ page }) => {
   await page.goto(BASE + '/');
   const files: string[] = [];
-  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) {
     for (const f of readdirSync(`dist-preview/samples/${slug}/img`)) files.push(`/samples/${slug}/img/${f}`);
   }
   const blank = await page.evaluate(async (list) => {
@@ -128,7 +128,7 @@ test('pictures are responsive (SPEC section 6): AVIF and WebP at several widths 
   await page.evaluate(() => document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
   await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete));
   const tiles = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.vlist .th img')].filter((i) => i.offsetParent).map((i) => ({ src: i.currentSrc, w: i.naturalWidth })));
-  expect(tiles.length).toBe(4);
+  expect(tiles.length).toBe(5);
   for (const t of tiles) expect(t.w, t.src).toBeLessThanOrEqual(640);
   expect(problems).toEqual([]);
 });
@@ -191,7 +191,7 @@ test('speed: home first load stays under 350 KB at 1440 and 390, both themes (SP
 // Demo and code links follow the records, so this holds before launch (no addresses, no links) and on launch day
 // (the release check runs it with a live sample; the rehearsal of 2026-12-16 found the old "no links" form would block it).
 test('preview: marked as a preview, not indexed; demo and code links only to the addresses the records hold', async ({ page }) => {
-  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
+  const recs = Object.fromEntries(['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant'].map((s) => [s, JSON.parse(readFileSync(`content/samples/${s}/sample.json`, 'utf8'))]));
   const allowed = new Set(Object.values(recs).flatMap((r: any) => [r.demo_url, r.code_url]).filter(Boolean));
   for (const [name, path] of PAGES) {
     await page.goto(BASE + path);
@@ -255,7 +255,7 @@ for (const theme of THEMES) for (const width of [1440, 390]) {
 // Each sample page's header "Try the demo" opens that sample's own demo (2026-12-18: the header list was filled once,
 // from the first sample, so sample 2's header opened sample 1's demo).
 test('header "Try the demo" on each sample page opens that sample\'s own demo', async ({ page }) => {
-  for (const slug of ['doc-qa', 'lead-to-crm', 'agent-approvals', 'booking-assistant']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) {
     const rec = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
     await page.goto(BASE + `/samples/${slug}/`);
     const links = page.locator('header nav a', { hasText: 'Try the demo' });
