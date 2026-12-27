@@ -19,8 +19,8 @@
     "captions": "docs/video/walkthrough.vtt",
     "poster": "docs/video/poster.png",
     "alt": "A haircut just booked in the chat, and the same appointment in the staff diary beside it.",
-    "seconds": 130,
-    "note": "Recorded in the demo app on my own computer, on made-up data. An AI voice reads it, and captions are in the player. The phone is a stand-in for WhatsApp."
+    "seconds": 132,
+    "note": "Recorded in the demo app on my own computer, on made-up data. An AI voice reads it, and captions are in the player. The WhatsApp scenes are pictures of a real chat, on Meta’s test number."
   },
   "models": {
     "Claude Sonnet 5.6": {
@@ -55,7 +55,7 @@
     },
     {
       "name": "WhatsApp",
-      "text": "Written for Meta’s official Cloud API: reply buttons, lists and reminder templates. Still to build: a staff sign-in, so your team can answer real chats on WhatsApp and your website."
+      "text": "Written for Meta’s official Cloud API: reply buttons, lists and reminder templates. Your team signs in to answer WhatsApp chats. Still to build: the same for chats from your website."
     },
     {
       "name": "The AI’s part",
@@ -80,7 +80,7 @@
     "The test looked up the salon’s pages by words. The live demo now looks them up by meaning, which finds more: on 30 questions asked in other words than the pages use, its free model answers 22, and offers a person for most of the rest.",
     "A second AI read the 667 fixed phrases the assistant uses in the other languages, and 83 were changed. I checked 38 of the Tamil ones myself. No native reader has checked the Spanish, Arabic or Hindi.",
     "Checked in a browser at laptop and phone sizes, by keyboard alone, in light and dark, and in an iPhone simulator. A check of the live demo is set to run every day: it books, asks and cancels.",
-    "Not checked yet: sending through WhatsApp itself, the same Claude model through the paid API your set-up would use, a phone in the hand, and a screen reader used by a person."
+    "Not checked yet: the same Claude model through the paid API your set-up would use, a phone in the hand, and a screen reader used by a person."
   ],
   "try_note": "Press Book a haircut, pick a time, press Confirm, and see it land in the diary beside the chat (on a phone, press Staff). Then press Talk to a person and answer as the staff. WhatsApp, above the chat, opens the phone view. You get your own private copy. Buttons use no AI; a small free model reads what you type, with a daily limit."
 }

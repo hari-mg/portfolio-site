@@ -315,7 +315,7 @@
           },
           "not_in_demo": {
             "type": "string",
-            "pattern": "^Not in this demo: "
+            "pattern": "^(Not in this demo: |In the demo, the phone is a stand-in\\. )"
           },
           "tests": {
             "type": "array",

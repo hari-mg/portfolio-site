@@ -60,8 +60,8 @@
       "width": 1920,
       "height": 1080
     },
-    "seconds": 130,
-    "note": "Recorded in the demo app on my own computer, on made-up data. An AI voice reads it, and captions are in the player. The phone is a stand-in for WhatsApp."
+    "seconds": 132,
+    "note": "Recorded in the demo app on my own computer, on made-up data. An AI voice reads it, and captions are in the player. The WhatsApp scenes are pictures of a real chat, on Meta’s test number."
   },
   "report": {
     "run_date": "2026-12-24",
@@ -414,7 +414,7 @@
         "width": 748,
         "height": 908
       },
-      "not_in_demo": "Not in this demo: sending through WhatsApp itself. In a real deployment, the same code sends through your own WhatsApp Business number.",
+      "not_in_demo": "In the demo, the phone is a stand-in. On Meta's test number, the same code has booked, moved and canceled an appointment, passed on a staff reply and sent a reminder in a real WhatsApp chat. Your own number needs its own set-up with Meta.",
       "tests": [
         "e2e/demo.spec.ts::the WhatsApp view books through the adapter",
         "test/worker/whatsapp.test.ts::greets, offers two times and More times, and books on Confirm, replying to the business-scoped ID",
@@ -553,7 +553,7 @@
     },
     {
       "name": "WhatsApp",
-      "text": "Written for Meta’s official Cloud API: reply buttons, lists and reminder templates. Still to build: a staff sign-in, so your team can answer real chats on WhatsApp and your website."
+      "text": "Written for Meta’s official Cloud API: reply buttons, lists and reminder templates. Your team signs in to answer WhatsApp chats. Still to build: the same for chats from your website."
     },
     {
       "name": "The AI’s part",
@@ -578,12 +578,12 @@
     "The test looked up the salon’s pages by words. The live demo now looks them up by meaning, which finds more: on 30 questions asked in other words than the pages use, its free model answers 22, and offers a person for most of the rest.",
     "A second AI read the 667 fixed phrases the assistant uses in the other languages, and 83 were changed. I checked 38 of the Tamil ones myself. No native reader has checked the Spanish, Arabic or Hindi.",
     "Checked in a browser at laptop and phone sizes, by keyboard alone, in light and dark, and in an iPhone simulator. A check of the live demo is set to run every day: it books, asks and cancels.",
-    "Not checked yet: sending through WhatsApp itself, the same Claude model through the paid API your set-up would use, a phone in the hand, and a screen reader used by a person."
+    "Not checked yet: the same Claude model through the paid API your set-up would use, a phone in the hand, and a screen reader used by a person."
   ],
   "blockers": [],
   "source": {
     "repo": "https://github.com/hari-mg/booking-assistant",
-    "commit": "87f8f3e",
+    "commit": "3e04026",
     "files": [
       "docs/features.json",
       "docs/release/release-report.json",
@@ -614,6 +614,6 @@
       "docs/video/walkthrough.mp4",
       "docs/video/walkthrough.vtt"
     ],
-    "imported": "2026-12-25"
+    "imported": "2026-12-26"
   }
 }

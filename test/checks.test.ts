@@ -25,6 +25,14 @@ test('schema: an off-demo feature without its "Not in this demo" line fails', ()
   assert.ok(validateRecord(r).some((e) => e.includes('not_in_demo')));
 });
 
+// One other opening is allowed: sample 5's agreed line about its stand-in phone (Hari, 2026-12-27).
+test('a demo line may open with the stand-in phone, and with nothing else new', () => {
+  const says = (line: string) => { const r: any = clone(goodRecord); r.features.find((f: any) => !f.in_demo).not_in_demo = line; return validateRecord(r).filter((e) => e.includes('not_in_demo')); };
+  assert.deepEqual(says('In the demo, the phone is a stand-in. Your own number needs its own set-up.'), []);
+  assert.ok(says('In the demo, it all works.').length > 0);
+  assert.ok(says('The phone is a stand-in.').length > 0);
+});
+
 test('schema: a feature with no picture and no video moment fails (D-59)', () => {
   const r = clone(goodRecord); delete r.features[0].image;
   assert.ok(validateRecord(r).length > 0);

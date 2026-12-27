@@ -327,7 +327,7 @@ test('film: nothing of it loads until it is played; it holds its space; then it 
     expect(Math.abs(b.width / b.height - 16 / 9), `shape at ${width}`).toBeLessThan(0.02);
     expect(b.height, `taller than the screen at ${width}`).toBeLessThan(844);
     expect(b.x >= 0 && b.x + b.width <= width, `inside the page at ${width}`).toBe(true);
-    await expect(film).toHaveAttribute('aria-label', /^Film of .+, 2:10 long, with captions$/);
+    await expect(film).toHaveAttribute('aria-label', /^Film of .+, 2:12 long, with captions$/);
   }
   expect(asked, 'asked for before it was played').toEqual([]);
   const film = page.locator('.film video');
