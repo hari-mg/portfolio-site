@@ -1,5 +1,5 @@
 {
- "_note": "Words for this sample's case study page, in the shape of the site's content/words/<slug>.json. Once the page is in the site's repo, that copy is the current one. Facts: SPEC.md sections 1, 6 and 7, docs/architecture.md, docs/release/release-report.json, docs/features.json. Demo and code are live since 2026-12-26; Google Cloud and the demo's model were checked against what is deployed. Listed on Hari's yes, 2026-12-26.",
+ "_note": "Words for this sample's case study page, in the shape of the site's content/words/<slug>.json. Once the page is in the site's repo, that copy is the current one. Facts: SPEC.md sections 1, 6 and 7, docs/architecture.md, docs/release/release-report.json, docs/features.json. Demo and code are live since 2026-12-26; Google Cloud and the demo's model were checked against what is deployed. Listed on Hari's yes, 2026-12-26. Paying: local/stripe-proof.ts, run 2026-12-27.",
  "slug": "client-projects",
  "number": 3,
  "title": "Client portal with AI reports you can check",
@@ -71,19 +71,24 @@
    "text": "A guide in the code covers Supabase, AWS, or one company with a database of its own. Moving the database is tested; neither host was tried yet."
   },
   {
+   "name": "Paying for the plan",
+   "text": "Stripe takes the money on its own pages, so no card number reaches the app. In the demo a page of its own stands in, and no card is asked for."
+  },
+  {
    "name": "Not built in this sample",
-   "text": "Sending email, taking payment and uploading files. In a real project they are built around the services you already use."
+   "text": "Sending email and uploading files. In a real project they are built around the services you already use."
   }
  ],
  "tested": [
   "80 made-up cases for the AI: 40 used while building, 40 kept aside until the end. They include weeks with almost no news, notes that disagree, instructions hidden in a note, and a \"not approved yet\" that must not turn into \"approved\".",
-  "Who sees what: a test tries each of the app's 36 actions as every kind of person, in their own company and in another. No client got an Internal note, and nobody got another company's data.",
+  "Who sees what: a test tries each of the app's 42 actions as every kind of person, in their own company and in another. No client got an Internal note, and nobody got another company's data.",
   "What goes wrong: a server that stops halfway through a report, an AI service that doesn't answer, two people changing one line, and many AI calls at the same moment against one limit.",
+  "Paying: the finished app was run on Stripe's own test system in December 2026. Free days, the first bill, a refused card, a new one, cancelling and starting again went right, and a changed message was refused. Not tried yet: a later month's bill, and Stripe's own second tries at a refused card, over two weeks.",
   "Growth: with 1,000 companies in the database, no page had to read through the other companies' rows, in three runs out of three on my own computer. Many people at once were not measured.",
   "Checked in a browser from phone to desktop widths, by keyboard alone, in light and dark, and with text at twice the size. Not checked yet: a phone in the hand, and a screen reader used by a person.",
   "A second AI judged whether report lines said more than their notes. It first had to get 20 known lines right, three times over. What no test here covers is your own team's notes; those come first in a real project."
  ],
- "try_note": "Press Start as the owner, open the waiting report, and press a line to see its note. Then open the same project as Elin, the client. You get your own private copy. A small free model writes in the demo, with a daily limit. The demo sends no email and takes no payment.",
+ "try_note": "Press Start as the owner, open the waiting report, and press a line to see its note. Then open the same project as Elin, the client. You get your own private copy. A small free model writes in the demo, with a daily limit. The demo sends no email and takes no payment: a page of its own stands in for Stripe's.",
  "misses": {
   "HR1": {
    "question": "A report on an ordinary week",

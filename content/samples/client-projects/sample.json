@@ -511,20 +511,22 @@
     },
     {
       "id": "plans",
-      "feature": "Two plans, each with its own AI limit",
-      "benefit": "The owner switches to the larger plan, and AI works again for everyone still within their own limit.",
+      "feature": "A free plan and a paid one, each with its own AI limit",
+      "benefit": "The owner tries the larger plan free for 14 days, and cancelling in them costs nothing. A refused card gets 14 more days, and nothing is ever deleted.",
       "in_demo": true,
       "image": {
         "file": "img/plans.png",
         "dark": "img/plans-dark.png",
-        "alt": "Two plans, US$20 or US$60 of AI a month, with a button to switch to the larger one. Payment is not in this demo.",
+        "alt": "Two plans: Small studio, free, with US$20 of AI a month, and Larger studio, US$99 a month, with US$60 of AI. A button tries the larger one free for 14 days.",
         "width": 1242,
-        "height": 582
+        "height": 666
       },
       "tests": [
-        "test/proof/site.test.ts::the whole workspace has reached its limit: the owner switches to the larger plan, and AI works again for whoever is within their own"
+        "test/proof/site.test.ts::the whole workspace has reached its limit: the owner takes the larger plan at Stripe, and AI works again for whoever is within their own",
+        "test/proof/demo.test.ts::free days, the first bill, another card, cancelled, taken back, and ended",
+        "test/proof/demo.test.ts::a refused bill is said on Usage and Home; without a payment the plan ends, and starting again is paid at once"
       ],
-      "not_in_demo": "Not in this demo: taking payment. In a real deployment, your payment provider is connected first; that part isn't built here."
+      "not_in_demo": "Not in this demo: real payments, so a page of our own stands in for Stripe's. In a real deployment, your Stripe account is connected and Stripe's pages take the money."
     },
     {
       "id": "background",
@@ -673,7 +675,7 @@
       ]
     }
   ],
-  "try_note": "Press Start as the owner, open the waiting report, and press a line to see its note. Then open the same project as Elin, the client. You get your own private copy. A small free model writes in the demo, with a daily limit. The demo sends no email and takes no payment.",
+  "try_note": "Press Start as the owner, open the waiting report, and press a line to see its note. Then open the same project as Elin, the client. You get your own private copy. A small free model writes in the demo, with a daily limit. The demo sends no email and takes no payment: a page of its own stands in for Stripe's.",
   "built": [
     {
       "name": "Code",
@@ -692,14 +694,19 @@
       "text": "A guide in the code covers Supabase, AWS, or one company with a database of its own. Moving the database is tested; neither host was tried yet."
     },
     {
+      "name": "Paying for the plan",
+      "text": "Stripe takes the money on its own pages, so no card number reaches the app. In the demo a page of its own stands in, and no card is asked for."
+    },
+    {
       "name": "Not built in this sample",
-      "text": "Sending email, taking payment and uploading files. In a real project they are built around the services you already use."
+      "text": "Sending email and uploading files. In a real project they are built around the services you already use."
     }
   ],
   "tested": [
     "80 made-up cases for the AI: 40 used while building, 40 kept aside until the end. They include weeks with almost no news, notes that disagree, instructions hidden in a note, and a \"not approved yet\" that must not turn into \"approved\".",
-    "Who sees what: a test tries each of the app's 36 actions as every kind of person, in their own company and in another. No client got an Internal note, and nobody got another company's data.",
+    "Who sees what: a test tries each of the app's 42 actions as every kind of person, in their own company and in another. No client got an Internal note, and nobody got another company's data.",
     "What goes wrong: a server that stops halfway through a report, an AI service that doesn't answer, two people changing one line, and many AI calls at the same moment against one limit.",
+    "Paying: the finished app was run on Stripe's own test system in December 2026. Free days, the first bill, a refused card, a new one, cancelling and starting again went right, and a changed message was refused. Not tried yet: a later month's bill, and Stripe's own second tries at a refused card, over two weeks.",
     "Growth: with 1,000 companies in the database, no page had to read through the other companies' rows, in three runs out of three on my own computer. Many people at once were not measured.",
     "Checked in a browser from phone to desktop widths, by keyboard alone, in light and dark, and with text at twice the size. Not checked yet: a phone in the hand, and a screen reader used by a person.",
     "A second AI judged whether report lines said more than their notes. It first had to get 20 known lines right, three times over. What no test here covers is your own team's notes; those come first in a real project."
@@ -707,7 +714,7 @@
   "blockers": [],
   "source": {
     "repo": "https://github.com/hari-mg/saas-app",
-    "commit": "dd983c6",
+    "commit": "7c34263",
     "files": [
       "docs/features.json",
       "docs/release/release-report.json",
@@ -742,6 +749,6 @@
       "docs/shots/two-editors.png",
       "docs/shots/visitor-limits.png"
     ],
-    "imported": "2026-12-26"
+    "imported": "2026-12-27"
   }
 }
