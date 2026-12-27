@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkFilms, filmPieces, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
+import { readFileSync } from 'node:fs';
 import { PIECE, pieceAt } from '../hosting/pieces.ts';
 
 const THEME = '<script>(function(){document.documentElement.dataset.theme="light"})()</script>';
@@ -400,4 +401,11 @@ test('films: the build writes each film\'s size and pieces where hosting/films.t
   const changed = Buffer.from(cut[1].bytes); changed[7] ^= 1;
   for (const pieces of [[], cut.slice(0, 2), [...cut, { path: pieceAt(film.path, 3), bytes: Buffer.from('x') }], [cut[0], { ...cut[1], bytes: changed }, cut[2]], [cut[1], cut[0], cut[2]]])
     assert.match(checkFilms(h, [{ ...film, pieces }]).join(), /pieces/);
+});
+
+test('release check: the new build is opened on both phones before it is copied for release', () => {
+  const s = readFileSync('scripts/release-check.ts', 'utf8');
+  const phones = s.indexOf("['scripts/phones.ts', 'dist']");
+  assert.ok(phones > 0, 'the phone check is a step of the release check');
+  assert.ok(phones < s.indexOf("cpSync('dist'"), 'and runs before the build is copied');
 });

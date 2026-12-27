@@ -24,6 +24,7 @@
     "build:preview": "SITE_PREVIEW=1 SITE_OUT=dist-preview eleventy --quiet",
     "check:preview": "SITE_PREVIEW=1 node scripts/check.ts dist-preview",
     "check:dist": "env -u SITE_PREVIEW -u SITE_FIXTURES -u SITE_FIXTURE_LIMIT -u SITE_OUT sh -c \"eleventy --quiet && node scripts/check.ts dist --allow-empty\"",
+    "check:phones": "PLAYWRIGHT_BROWSERS_PATH=0 node scripts/phones.ts",
     "check:release": "node scripts/release-check.ts",
     "public-copy": "node scripts/public-copy.ts",
     "demo-check": "node scripts/demo-check.ts"

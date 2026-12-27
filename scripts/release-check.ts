@@ -9,6 +9,7 @@
 // 3. The launch build into dist/ with SITE_ANALYTICS=1 (the privacy line; Cloudflare adds its counter at the edge) and
 //    SITE_CODE_URL (the public repo): the page checks with at least one listed sample, the launch check (privacy line,
 //    code link, no counter of our own) and the daily demo check (every listed demo and code answers).
+//    Then every page of that build on the Android emulator and the iPhone simulator (scripts/phones.ts, 2026-12-27).
 // 4. dist/ is copied to dist-release/, which is what the deploy sends.
 // Usage: SITE_CODE_URL=... npm run check:release
 import { spawnSync } from 'node:child_process';
@@ -35,6 +36,7 @@ const steps: [string, string[], NodeJS.ProcessEnv][] = [
   ['npx', ['eleventy', '--quiet'], launch],
   ['node', ['scripts/check.ts', 'dist'], launch],
   ['node', ['scripts/demo-check.ts'], plain],
+  ['node', ['scripts/phones.ts', 'dist'], { ...plain, PLAYWRIGHT_BROWSERS_PATH: '0' }],
 ];
 for (const [cmd, args, env] of steps) {
   console.log(`\nRelease check: ${cmd} ${args.join(' ')}`);

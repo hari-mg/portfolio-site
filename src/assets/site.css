@@ -7,7 +7,10 @@
    No motion. */
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;overflow-x:clip}
+html{overflow-x:clip}
+/* iPhones only: stops Safari enlarging text in landscape. On Android this rule switches the reader's own text size
+   off, so it must not reach Chrome (2026-12-27); there `<meta name="text-scale">` scales the whole page. */
+@supports (-webkit-touch-callout:none){html{-webkit-text-size-adjust:100%}}
 body{margin:0;background:var(--ground);color:var(--ink);font:400 1rem/1.6 var(--font);font-kerning:normal;overflow-x:clip}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit}
