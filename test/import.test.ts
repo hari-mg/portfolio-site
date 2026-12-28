@@ -7,6 +7,7 @@ import { adaptDocQa } from '../scripts/adapters/doc-qa.ts';
 import { adaptAgentApprovals } from '../scripts/adapters/agent-approvals.ts';
 import { adaptBookingAssistant } from '../scripts/adapters/booking-assistant.ts';
 import { adaptClientProjects } from '../scripts/adapters/client-projects.ts';
+import { adaptDocExtract } from '../scripts/adapters/doc-extract.ts';
 import { pngSize, pictureFingerprint } from '../scripts/adapters/common.ts';
 import { checkFeatures, validateRecord } from '../scripts/checks.ts';
 import { isLive } from '../scripts/records.ts';
@@ -772,4 +773,145 @@ test('sample 3 adapter: refuses a report it cannot read truthfully', () => {
   bad((r) => { r.misses = []; }, /no miss explains it/);
   bad((r) => { for (const x of r.runs) x.marks.pop(); }, /not in the report/);
   bad((r) => { for (const x of r.runs) x.marks[1].name = 'Declined'; }, /no words for|not in the report/);
+});
+
+// Sample 6 (doc-extract): two pairs of models. The working pair made the demo's saved readings; the demo pair is for its live reading.
+function dxReport(change: (r: any) => void = () => {}) {
+  const r: any = {
+    schema: 'doc-extract-site-report/1', sample: 'doc-extract', made_up_data: true,
+    runs: [{
+      role: 'working', model: 'cc:sonnet', second_model: 'cc:haiku', run_date: '2026-12-25T16:35:46+00:00', documents: 60, files: 66, runs_per_document: 3, all_pass: true,
+      marks: [
+        { name: 'Values right before a person looks', bar: '98% or more', value: '99.4%', counts: '492 of 495', pass: true },
+        { name: 'Blanks', bar: 'every planted one', value: '100.0%', counts: '9 of 9', pass: true },
+        { name: 'Wrong values marked Sure', bar: '0 aimed for, each one listed', value: '0', counts: '0 of 457', pass: true },
+      ],
+      measures: { sent_to_a_person: '38 of 495', table_cells_wrong: '0 of 3864', seconds_per_100_documents: 935, usd_per_100_documents_at_list_price: 2.31 },
+    }, {
+      role: 'demo', model: 'cf:gemma', second_model: 'cc:haiku', run_date: '2026-12-28T06:32:45+00:00', documents: 60, files: 66, runs_per_document: 1, all_pass: false,
+      marks: [
+        { name: 'Values right before a person looks', bar: '98% or more', value: '99.2%', counts: '491 of 495', pass: true },
+        { name: 'Blanks', bar: 'every planted one', value: '88.9%', counts: '8 of 9', pass: false },
+        { name: 'Wrong values marked Sure', bar: '0 aimed for, each one listed', value: '2', counts: '2 of 443', pass: false },
+      ],
+      measures: { sent_to_a_person: '52 of 495', table_cells_wrong: '19 of 1288', seconds_per_100_documents: 2681, usd_per_100_documents_at_list_price: null },
+      wrong_values_marked_sure: [
+        { id: 'h5', place: 'purpose', value: 'Purpose', page_says: 'Blank', read: 'Vehicle purchase' },
+        { id: 'h6', place: 'invented row 18 date', value: 'Date in a row', page_says: 'One row', read: '2026-06-21' },
+      ],
+    }],
+    not_measured: [],
+    misses: [
+      { id: 'h1', column: 'start', result: 'read wrong', marked_sure: false, why: 'A date rule of ours swapped it, and it went to a person.' },
+      { id: 'h2', column: 'date', result: 'left empty', marked_sure: false, why: 'The date can be read two ways.' },
+      { id: 'h3', column: 'date', result: 'left empty', marked_sure: false, why: 'The date can be read two ways.' },
+    ],
+  };
+  change(r);
+  return r;
+}
+const dxStep = (question: string) => ({ question, step: 'The date check' });
+const dxWords: any = {
+  slug: 'doc-extract', number: 6, title: 'Document extraction', line: 'Two models read, a person settles.', lede: 'Two models read each document and code checks them.',
+  company: 'Tillerby', flow: { in: 'Loan papers', build: 'Two AI models and checks', out: 'A spreadsheet' }, featured: ['two'],
+  models: { 'cc:sonnet + cc:haiku': { name: 'Claude Sonnet and Haiku', detail: 'through Claude Code' }, 'cf:gemma + cc:haiku': { name: 'Gemma and Haiku', detail: 'for live reading' } },
+  no_cost: 'Not worked out',
+  mark_names: { 'Values right before a person looks': 'Values right', Blanks: 'Blanks left blank', 'Wrong values marked Sure': 'Wrong values marked sure' },
+  measure_names: { sent_to_a_person: 'Values sent to a person', table_cells_wrong: 'Wrong table cells', seconds_per_100_documents: 'Time to read one document', usd_per_100_documents_at_list_price: 'AI cost of 100 documents' },
+  report_note: '{documents} made-up documents, each read {runs} times.', table_note: 'The same documents for both pairs.', misses_note: 'every value of the first pair, and the sure ones of the second.',
+  demo_note: '{not_right} of 495 were not right: {sent} went to a person and it was sure about {sure}.',
+  demo_misses: { 'h5 purpose': { question: 'The purpose of a loan', what: 'Marked sure. It read “{read}”.', step: 'Two readings that agreed' }, 'h6 invented row 18 date': { question: 'A date in a table', what: 'Marked sure. The row, {read}, was counted twice.', step: 'Joining a row' } },
+  guarantees: [{ mark: 'Wrong values marked Sure', text: 'No value it was sure of was wrong', home: true }, { mark: 'Blanks', text: 'Blanks were left blank' }],
+  misses: { h1: dxStep('Start of the pay period'), h2: dxStep('Date on a form'), h3: dxStep('Date on another form') },
+  problem: 'A made-up problem statement, long enough.', tested: ['Documents kept aside.'],
+};
+const dxFigures = { read_at: '2026-12-28T06:32:45+00:00', readers: ['cf:gemma', 'cc:haiku'], not_right: [{ id: 'h2', column: 'date' }, { id: 'h3', column: 'date' }, { id: 'h4', column: 'bank' }, { id: 'h5', column: 'purpose' }], no_second_reader: { wrong_sure: 3, need_person: 225 } };
+const dxFiles = (rel: any): Record<string, string | Buffer> => ({
+  'testset/runs/heldout-demo/figures.json': JSON.stringify(dxFigures),
+  'docs/release/release-report.json': JSON.stringify(rel),
+  'docs/features.json': JSON.stringify({ features: [{ id: 'two', feature: 'Two models read every value', benefit: 'The second never sees the first.', in_demo: true, shown: 'docs/shots/two.png', tests: ['a::b'] }] }),
+  'docs/shots/shots.json': JSON.stringify({ shots: [{ file: 'docs/shots/hero.png', use: 'hero', alt: 'A date read twice.' }, { file: 'docs/shots/two.png', feature: 'two', alt: 'Two readings.' }] }),
+  'docs/shots/hero.png': png(2560, 1350), 'docs/shots/two.png': png(2528, 652),
+});
+const dx = (rel: any = dxReport(), words: any = dxWords) => adaptDocExtract(reader(dxFiles(rel)), words, META);
+
+test('sample 6 adapter: both pairs side by side, the measures, and the misses with their why', () => {
+  const r = dx().record;
+  assert.deepEqual(validateRecord(r), []);
+  assert.equal(r.report.run_date, '2026-12-26'); // the day in Singapore, as the demo's own report shows it
+  assert.deepEqual(r.report.demo_model, { name: 'Gemma and Haiku', detail: 'for live reading, run 28 December 2026' });
+  assert.deepEqual(r.report.marks, [
+    { name: 'Values right', target: '98% or more', demo: { value: '99.2% (491 of 495)', met: true }, working: { value: '99.4% (492 of 495)', met: true } },
+    { name: 'Blanks left blank', target: 'All', demo: { value: '8 of 9', met: false }, working: { value: '9 of 9', met: true } },
+    { name: 'Wrong values marked sure', target: '0', demo: { value: '1 of 443, and 1 in a table', met: false }, working: { value: '0 of 457', met: true } },
+    { name: 'Values sent to a person', target: 'None set', demo: { value: '52 of 495' }, working: { value: '38 of 495' } },
+    { name: 'Wrong table cells', target: 'None set', demo: { value: '19 of 1,288' }, working: { value: '0 of 3,864' } },
+    { name: 'Time to read one document', target: 'None set', demo: { value: 'About 27 seconds' }, working: { value: 'About 9 seconds' } },
+    { name: 'AI cost of 100 documents', target: 'None set', demo: { value: 'Not worked out' }, working: { value: 'US$2.31' } },
+  ]);
+  assert.equal(r.report.demo_note, '4 of 495 were not right: 3 went to a person and it was sure about 1.');
+  assert.equal(r.report.table_note, 'The same documents for both pairs.');
+  assert.equal(r.report.misses_note, 'every value of the first pair, and the sure ones of the second.');
+  assert.deepEqual(r.report.misses.map((m: any) => m.models), ['Working model only', 'Both models', 'Both models', 'Demo model only', 'Demo model only']);
+  assert.equal(r.report.note, '60 made-up documents, each read 3 times.');
+  assert.deepEqual(r.report.misses.map((m: any) => m.what_happened), [
+    'A date rule of ours swapped it, and it went to a person.',
+    ...Array(2).fill('Left empty and sent to a person. The date can be read two ways. With the demo models it went to a person too.'),
+    'Marked sure. It read “Vehicle purchase”.', 'Marked sure. The row, 21 June 2026, was counted twice.']);
+  assert.deepEqual(r.guarantees.map((g: any) => [g.text, g.count, g.of, g.home]), [['No value it was sure of was wrong', 457, 457, true], ['Blanks were left blank', 9, 9, undefined]]);
+  assert.deepEqual(r.blockers, ['no live demo yet', 'no public code yet']);
+});
+
+test('sample 6 adapter: a line that did not hold every time is dropped, and a wrong value marked sure is never called sent to a person', () => {
+  const bent = dxReport((r) => { r.runs[0].marks[2].counts = '1 of 457'; r.runs[0].marks[2].value = '1'; r.runs[0].marks[2].pass = false; r.runs[0].all_pass = false; r.misses[1].marked_sure = true; });
+  const rec = dx(bent).record;
+  assert.deepEqual(rec.guarantees.map((g: any) => g.text), ['Blanks were left blank']);
+  assert.equal(rec.report.marks[2].working.met, false);
+  assert.equal(rec.report.misses[1].what_happened, 'Marked sure, so no person was asked. The date can be read two ways. With the demo models it went to a person too.');
+});
+
+test('sample 6 adapter: refuses a report it cannot read truthfully', () => {
+  const bad = (change: (r: any) => void, why: RegExp) => assert.throws(() => dx(dxReport(change)), why);
+  bad((r) => { r.schema = 'doc-extract-site-report/2'; }, /schema/);
+  bad((r) => { r.made_up_data = false; }, /made-up data/);
+  bad((r) => { r.runs.pop(); }, /one working run and one demo run/);
+  bad((r) => { r.not_measured = [{ model: 'another pair' }]; }, /not measured/);
+  bad((r) => { r.runs[1].documents = 59; }, /same documents/);
+  bad((r) => { r.runs[1].marks.pop(); }, /not in the demo run/);
+  bad((r) => { r.runs[1].marks[0].counts = '490 of 495'; r.runs[1].marks[0].value = '99.0%'; }, /5 values were not right/);
+  bad((r) => { r.runs[1].run_date = '2026-12-29T06:32:45+00:00'; }, /not of the same run/);
+  bad((r) => { r.runs[1].wrong_values_marked_sure.pop(); }, /marked sure/);
+  bad((r) => { r.runs[1].wrong_values_marked_sure[1].id = 'h9'; }, /demo_misses/);
+  bad((r) => { r.runs[0].second_model = 'cc:other'; }, /display name/);
+  bad((r) => { r.runs[0].marks[0].pass = false; }, /says passed=false/);
+  bad((r) => { r.runs[0].marks[0].value = '99.9%'; }, /99\.9%/);
+  bad((r) => { r.runs[0].marks[0].bar = 'good enough'; }, /cannot read the bar/);
+  bad((r) => { r.runs[0].marks.pop(); }, /not in the report/);
+  bad((r) => { delete r.runs[0].measures.sent_to_a_person; }, /measure/);
+  bad((r) => { delete r.misses[0].why; }, /why/);
+  bad((r) => { r.misses.pop(); }, /3 values were not right/);
+  bad((r) => { r.misses[0].id = 'h9'; }, /needs what was read and its step/);
+  bad((r) => { r.misses[0].marked_sure = true; }, /marked sure/);
+  bad((r) => { r.runs[0].run_date = 'yesterday'; }, /run date/);
+  bad((r) => { r.runs = []; }, /one working run and one demo run/);
+});
+
+test('sample 6 adapter: a number written into the words must still be the report\'s', () => {
+  const words = { ...dxWords, numbers_used: { documents: 60, 'measures.sent_to_a_person': '38 of 495', 'demo.measures.sent_to_a_person': '52 of 495', 'demo_figures.no_second_reader.need_person': 225 } };
+  dx(dxReport(), words);
+  assert.throws(() => dx(dxReport((r) => { r.runs[0].measures.sent_to_a_person = '40 of 495'; }), words), /measures\.sent_to_a_person/);
+  assert.throws(() => dx(dxReport((r) => { r.runs[1].measures.sent_to_a_person = '40 of 495'; }), words), /demo\.measures\.sent_to_a_person/);
+  assert.throws(() => dx(dxReport(), { ...words, numbers_used: { 'demo_figures.no_second_reader.need_person': 224 } }), /demo_figures\.no_second_reader/);
+  const noted = { ...dxWords, notes_used: ['493 of 495'] };
+  dx(dxReport((r) => { r.notes = ['With the new rule the same readings give 493 of 495.']; }), noted);
+  assert.throws(() => dx(dxReport(), noted), /493 of 495/);
+});
+
+test('sample 6 adapter: once the demo has an address, the words must say whether live reading is open, and no line may say otherwise', () => {
+  const at = { demo_url: 'https://doc-extract.hariharanmohan.com/' }, closed = { ...dxWords, ...at, try_note: "Live reading isn't open yet." };
+  dx(dxReport(), { ...dxWords, try_note: "Live reading isn't open yet." });
+  assert.throws(() => dx(dxReport(), closed), /live_reading/);
+  dx(dxReport(), { ...closed, live_reading: 'closed' });
+  assert.throws(() => dx(dxReport(), { ...closed, live_reading: 'open' }), /try_note/);
+  dx(dxReport(), { ...dxWords, ...at, live_reading: 'open' });
 });

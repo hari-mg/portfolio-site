@@ -7,7 +7,7 @@ const PREVIEW = 'http://127.0.0.1:8095';
 const ONE = 'http://127.0.0.1:8094';
 const EIGHT = 'http://127.0.0.1:8091';
 const LAPTOPS = [[1440, 790], [1280, 720], [1366, 768], [1536, 864]] as const;
-const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
+const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/samples/doc-extract/', '/samples/agam/', '/no-such-page/'];
 
 async function eager(page: Page) {
   await page.evaluate(() => document.querySelectorAll<HTMLImageElement>('img').forEach((i) => { i.loading = 'eager'; }));
@@ -15,12 +15,12 @@ async function eager(page: Page) {
 }
 
 // Decision 1: the home page.
-test('home: five samples are shown in the viewer, on their own screen, in a band the full width of the window', async ({ page }) => {
+test('home: six samples and the live product are shown in the viewer, on their own screen, in a band the full width of the window', async ({ page }) => {
   for (const [width, height] of LAPTOPS) {
     await page.setViewportSize({ width, height });
     await page.goto(PREVIEW + '/');
     await expect(page.locator('.tile')).toHaveCount(0);
-    await expect(page.getByRole('tablist', { name: 'Five samples' }).getByRole('tab')).toHaveCount(5);
+    await expect(page.getByRole('tablist', { name: 'Six samples and a live product' }).getByRole('tab')).toHaveCount(7);
     const top = await page.locator('#work').evaluate((w) => w.getBoundingClientRect().top + scrollY);
     expect(top, `${width}x${height}: no sample on the first screen`).toBeGreaterThanOrEqual(height - 1);
     const band = await page.locator('#work').evaluate((w) => {
@@ -58,13 +58,14 @@ test('home: on a laptop the chosen sample fits its screen, in reading order: tit
   for (const [width, height] of LAPTOPS) {
     await page.setViewportSize({ width, height });
     await page.goto(PREVIEW + '/');
-    await expect(page.getByRole('tab')).toHaveCount(5);
+    await expect(page.getByRole('tab')).toHaveCount(7);
     for (const tab of await page.getByRole('tab').all()) {
       await tab.click();
       const parts = await page.evaluate(() => {
         const w = document.getElementById('work')!.getBoundingClientRect().top;
         const p = document.querySelector('.vp.on')!;
-        const els = ['h3', '.lk', '.frame', '.sch', '.ln', '.gu'].map((s) => p.querySelector(s)!);
+        // The live product has no ticked line: no model results.
+        const els = ['h3', '.lk', '.frame', '.sch', '.ln', ...(p.id === 'sample-agam' ? [] : ['.gu'])].map((s) => p.querySelector(s)!);
         const inDom = els.every((e, i) => i === 0 || (els[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
         return { inDom, tops: els.map((e) => e.getBoundingClientRect().top - w), bottom: Math.max(...els.map((e) => e.getBoundingClientRect().bottom)) - w, list: document.querySelector('.vlist')!.getBoundingClientRect().bottom - w };
       });
@@ -79,7 +80,7 @@ test('home: on a laptop the chosen sample fits its screen, in reading order: tit
 // Five samples (Hari, 2026-12-26: "A, titles only"): with every ticked line in it the list ran 55 px past a 1280 by 720 screen.
 test('home: from five samples on, the list shows picture, number and title only; the ticked line stays with the chosen sample', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  for (const [site, count] of [[PREVIEW, 5], [EIGHT, 8]] as const) {
+  for (const [site, count] of [[PREVIEW, 7], [EIGHT, 8]] as const) {
     await page.goto(site + '/');
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveCount(count);
@@ -89,8 +90,8 @@ test('home: from five samples on, the list shows picture, number and title only;
       await expect(tab.locator('.no')).toBeVisible();
       await expect(tab.locator('.nm')).toBeVisible();
       await expect(tab.locator('.tg')).toBeHidden();
-      expect((await tab.locator('.th').boundingBox())!.width).toBeCloseTo(96, 0);
-      await expect(page.locator('.vp.on .gu')).toBeVisible();
+      expect((await tab.locator('.th').boundingBox())!.width, 'six and more need 72 px pictures to fit').toBeCloseTo(72, 0);
+      await expect(page.locator('.vp.on .gu')).toHaveCount((await tab.getAttribute('id')) === 'tab-agam' ? 0 : 1);
     }
   }
   await page.goto(ONE + '/');
@@ -116,14 +117,15 @@ test('a hovered title is underlined from end to end, hyphenated words too', asyn
 test('home picture: a 16:10 crop of the screenshot, so its words show large; tabs keep the whole picture', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 790 });
   await page.goto(PREVIEW + '/');
-  await expect(page.getByRole('tab')).toHaveCount(5);
+  await expect(page.getByRole('tab')).toHaveCount(7);
   for (const tab of await page.getByRole('tab').all()) {
     await tab.click();
     const img = page.locator('.vp.on .frame img:visible');
     await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
     const r = await img.evaluate((i: HTMLImageElement) => ({ ratio: i.naturalWidth / i.naturalHeight, src: i.currentSrc }));
     expect(Math.abs(r.ratio - 1.6), r.src).toBeLessThanOrEqual(0.01);
-    expect(r.src).toMatch(/[-/]home-/); // the import's own crop, or the 16:10 picture the sample made
+    // The import's own crop, or the 16:10 picture the sample made; Agam's first picture is 16:10 already, so it is used whole.
+    expect(r.src).toMatch(r.src.includes('/samples/agam/') ? /\/01-tasks-/ : /[-/]home-/);
   }
   const thumbs = await page.locator('.vlist img:visible').evaluateAll((is) => is.map((i) => (i as HTMLImageElement).currentSrc || (i as HTMLImageElement).src));
   for (const t of thumbs) expect(t).not.toMatch(/-home-/);
@@ -185,7 +187,7 @@ test('sample hero picture: its frame hugs it on short laptop screens, and keeps 
 });
 
 test('case study lists on one column (tablet, phone): each picture takes the column width, its frame hugging it', async ({ page }) => {
-  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) for (const [width, height] of [[768, 1024], [390, 844]] as const) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant', 'doc-extract']) for (const [width, height] of [[768, 1024], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     await eager(page);
@@ -219,7 +221,7 @@ test('home with one sample: the same viewer, one tab', async ({ page }) => {
 });
 
 // Decision 3: the case studies.
-for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) {
+for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant', 'doc-extract']) {
   test(`${slug} lists: two columns on a laptop, each picture centred in a 16:10 frame and filling it, full-row strips last`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${PREVIEW}/samples/${slug}/`);
@@ -254,16 +256,16 @@ for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals
 }
 
 test('case study: a rule over each section heading, "On this page" links to every section, then the next sample and all samples', async ({ page }) => {
-  for (const [slug, next] of [['doc-qa', 'lead-to-crm'], ['lead-to-crm', 'client-projects'], ['client-projects', 'agent-approvals'], ['agent-approvals', 'booking-assistant'], ['booking-assistant', 'doc-qa']]) {
+  for (const [slug, next] of [['doc-qa', 'lead-to-crm'], ['lead-to-crm', 'client-projects'], ['client-projects', 'agent-approvals'], ['agent-approvals', 'booking-assistant'], ['booking-assistant', 'doc-extract'], ['doc-extract', 'agam'], ['agam', 'doc-qa']]) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     const h2 = await page.locator('main h2').evaluateAll((hs) => hs.map((h) => ({ id: h.id, rule: getComputedStyle(h).borderTopWidth, text: (h as HTMLElement).innerText })));
     for (const h of h2) { expect(h.id, h.text).not.toBe(''); expect(h.rule, h.text).toBe('2px'); }
     const otp = page.getByRole('navigation', { name: 'On this page' });
     expect(await otp.getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(h2.map((h) => '#' + h.id));
-    const more = page.getByRole('navigation', { name: 'More samples' });
-    await expect(more.getByRole('link', { name: /Next sample/ })).toHaveAttribute('href', `/samples/${next}/`);
-    await expect(more.getByRole('link', { name: 'All samples' })).toHaveAttribute('href', '/#work');
+    const more = page.getByRole('navigation', { name: slug === 'agam' ? 'More projects' : 'More samples' });
+    await expect(more.getByRole('link', { name: next === 'agam' ? /Next: live product/ : slug === 'agam' ? /First sample/ : /Next sample/ })).toHaveAttribute('href', `/samples/${next}/`);
+    await expect(more.getByRole('link', { name: slug === 'agam' ? 'All projects' : 'All samples' })).toHaveAttribute('href', '/#work');
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(otp).toBeHidden();
   }
@@ -280,7 +282,7 @@ test('case study: one sample has no "Next sample", only the way back to all samp
 
 test('case study: feature pictures are capped, wide ones at 480 px tall and phone-shaped ones at 512', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant']) {
+  for (const slug of ['doc-qa', 'lead-to-crm', 'client-projects', 'agent-approvals', 'booking-assistant', 'doc-extract']) {
     await page.goto(`${PREVIEW}/samples/${slug}/`);
     await eager(page);
     const hs = await page.locator('.feat .pic').evaluateAll((ps) => ps.map((p) => ({ tall: p.classList.contains('tall'), h: Math.max(...[...p.querySelectorAll('img')].map((i) => i.getBoundingClientRect().height)) })));

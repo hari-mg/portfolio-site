@@ -6,7 +6,7 @@
 import { test, expect, chromium } from '@playwright/test';
 
 const BASE = 'http://127.0.0.1:8095';
-const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
+const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/samples/doc-extract/', '/samples/agam/', '/no-such-page/'];
 
 async function sizes(scale: number) {
   const browser = await chromium.launch({ args: [`--blink-settings=accessibilityFontScaleFactor=${scale}`] });

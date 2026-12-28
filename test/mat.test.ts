@@ -188,7 +188,8 @@ test('featured pictures: none is taller than its row allows without a crop made 
 test('the imported screenshots all sit on an even margin of at least 20 px on every side', async () => {
   const thin: string[] = [];
   for (const slug of readdirSync('content/samples')) {
-    const { hero_image: h, film } = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
+    const { kind, hero_image: h, film } = JSON.parse(readFileSync(`content/samples/${slug}/sample.json`, 'utf8'));
+    if (kind === 'case-study') continue; // whole app screens with their own margins, agreed by Hari as they are (2026-12-28)
     // A hero with its own home picture was made for the site by the sample, whole page and margins included.
     const own = h.home && !/-home\.png$/.test(h.home.file) ? [h.file, h.dark, h.home.file, h.home.dark] : [];
     if (film) own.push(film.poster.file); // a frame of the film, shown in the player from edge to edge

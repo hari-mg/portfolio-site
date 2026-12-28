@@ -221,6 +221,14 @@ export function scanText(file: string, text: string): string[] {
   return out;
 }
 
+/** Addresses under our domain that one file of the public copy may not name: any that is not a sample's own demo, www or
+ *  a made-up one. A private product's address stays out of the public code (2026-12-28). */
+export function strayHosts(file: string, text: string, demos: string[]): string[] {
+  return [...text.matchAll(/([a-z0-9-]+)\.hariharanmohan\.com/gi)].map((m) => m[1].toLowerCase())
+    .filter((h) => !demos.includes(h) && !/^(www|x|live-app|test-sample|fixture-[a-z]+)$/.test(h))
+    .map((h) => `${file}: address that is no sample's demo: ${h}`);
+}
+
 export type Target = { slug: string; what: 'demo' | 'code'; url: string };
 /** Every listed sample's demo and public code (a sample is listed only when live: scripts/records.ts isLive). */
 export function demoTargets(records: any[]): Target[] {

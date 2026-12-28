@@ -1,0 +1,233 @@
+{
+  "kind": "case-study",
+  "slug": "agam",
+  "title": "Agam: every job on a house build, in one place",
+  "line": "A shared tracker for finishing a house: every job, who has it, what it waits for, and the talk about it.",
+  "label": "Live product, shown with made-up data",
+  "label_note": "My own project, not client work.",
+  "lede": "Agam is a shared tracker for finishing a house. Every job sits in one place, with who has it, when it is due, what it waits for, and every question asked about it. In use on a real house build.",
+  "company": "The Rao family",
+  "flow": {
+    "in": "Dozens of small jobs, many people",
+    "build": "One shared list, phone and laptop",
+    "out": "Everyone sees what is next"
+  },
+  "hero_image": {
+    "file": "img/01-tasks.png",
+    "dark": "img/01-tasks-dark.png",
+    "alt": "Agam’s task list on a laptop: 20 open jobs sorted by priority, with “Crack above the balcony door” open beside the list, showing its details, who has it, its due date and the job that needs it.",
+    "width": 2880,
+    "height": 1800,
+    "home": {
+      "file": "img/01-tasks.png",
+      "dark": "img/01-tasks-dark.png",
+      "width": 2880,
+      "height": 1800
+    }
+  },
+  "problem": "Finishing a house means dozens of small jobs spread across a family, an architect and several trades. When they live in chat threads, a question scrolls away, a photo loses the job it belongs to, and nobody can see that the painter is waiting for the plaster. Agam gives each job its own page, and everyone the same list.",
+  "why_no_demo": "The live product is private, because it holds the details of a real house. These pictures show its own screens, filled with a made-up one.",
+  "features": [
+    {
+      "id": "tasks",
+      "feature": "The whole list, with one job open beside it",
+      "benefit": "Read one job in full without losing your place in the list.",
+      "featured": true,
+      "image": {
+        "file": "img/01-tasks.png",
+        "dark": "img/01-tasks-dark.png",
+        "alt": "Agam’s task list on a laptop: 20 open jobs sorted by priority, with “Crack above the balcony door” open beside the list, showing its details, who has it, its due date and the job that needs it.",
+        "width": 2880,
+        "height": 1800
+      },
+      "tests": [
+        "basics.spec.ts: from 1024 wide, a task opens in a panel beside the list; Close or Back returns with the list where it was"
+      ]
+    },
+    {
+      "id": "home",
+      "feature": "A home screen that says what needs you",
+      "benefit": "See what is urgent, what can start, what is held up and by which job, and what changed since you last looked.",
+      "featured": true,
+      "image": {
+        "file": "img/02-home-phone.png",
+        "alt": "Agam’s home screen on a phone: seven changes since you last looked, 20 open jobs, 3 urgent, 2 overdue, then lists of jobs that can start now and jobs held up by another.",
+        "width": 1170,
+        "height": 2532,
+        "tall": true
+      },
+      "tests": [
+        "style-d.spec.ts",
+        "basics.spec.ts: the 'changed since you last looked' mark is drawn, on cards, in the table and on the count line"
+      ]
+    },
+    {
+      "id": "talk",
+      "feature": "Questions asked on the job itself",
+      "benefit": "Name a person with @ and they are told. The question, the answer and the photo stay with the job.",
+      "featured": true,
+      "image": {
+        "file": "img/03b-comments-phone.png",
+        "alt": "Comments on one job, on a phone, under a photo of a cracked wall: Nandini asks whether it is only the plaster, Farida asks Joseph to scrape it back, and Joseph replies that the wall behind is sound.",
+        "width": 1170,
+        "height": 2532,
+        "tall": true
+      },
+      "image2": {
+        "file": "img/03a-task-phone.png",
+        "alt": "The top of the same job on a phone: an In progress status button, Urgent priority, details, who has it and its due date.",
+        "width": 1170,
+        "height": 2532,
+        "tall": true
+      },
+      "tests": [
+        "comments.spec.ts: the comment box is called Comment and has no status picker",
+        "comments.spec.ts: the status button moves the task in one tap, with no note: the move is under History, not Comments; Undo puts it back",
+        "batch4.spec.ts: adding a photo also sends its small preview copy"
+      ]
+    },
+    {
+      "id": "board",
+      "feature": "A board of all six stages",
+      "benefit": "See at a glance where work is piling up.",
+      "image": {
+        "file": "img/04-board.png",
+        "alt": "Agam’s board on a laptop with six lanes: To do 11, In progress 6, Waiting 3, Done 2, Verified 2, Not needed 1.",
+        "width": 2880,
+        "height": 1800
+      },
+      "tests": [
+        "admins.spec.ts: on a laptop all six Board lanes fit, with no sideways scroll and no text spilling out of a card (SPEC R14)"
+      ]
+    },
+    {
+      "id": "clash",
+      "feature": "Two people change the same thing",
+      "benefit": "Agam shows both versions and asks. Nobody’s change is silently overwritten.",
+      "image": {
+        "file": "img/05-clash.png",
+        "alt": "Changing a due date on a phone. A message says Joseph D’Souza changed it to 18 December while you were editing and nothing is saved yet, with the buttons Keep mine and Keep theirs.",
+        "width": 1170,
+        "height": 2532,
+        "tall": true
+      },
+      "tests": [
+        "inplace.spec.ts: a clash on the open field: nothing saved, both shown; Keep theirs closes it showing theirs",
+        "inplace.spec.ts: Keep mine saves this person's value at once"
+      ]
+    },
+    {
+      "id": "photo",
+      "feature": "Photos open full screen, over the job",
+      "benefit": "Check the work without being on site.",
+      "image": {
+        "file": "img/06-photo.png",
+        "alt": "A photo of a cracked grey wall, full screen on a phone, with its file name, a Download button and a close button.",
+        "width": 1170,
+        "height": 2532,
+        "tall": true
+      },
+      "tests": [
+        "batch4.spec.ts: a photo opens full screen over the task; next, previous, download, close and Back"
+      ]
+    },
+    {
+      "id": "large-text",
+      "feature": "Large text, for older eyes",
+      "benefit": "With the phone’s text at one and a half times normal, everything still fits the screen.",
+      "image": {
+        "file": "img/07-large-text-150.png",
+        "alt": "The same job on a phone with text at one and a half times the normal size: no word is broken and nothing runs off the side.",
+        "width": 1170,
+        "height": 2532,
+        "tall": true
+      },
+      "tests": [
+        "basics.spec.ts: at 200% phone text, no screen scrolls sideways, no word breaks inside a button, nav words do not touch"
+      ]
+    },
+    {
+      "id": "people",
+      "feature": "Roles, with a question before the big ones",
+      "benefit": "Making someone an Admin says what they will be able to do, then asks, so one wrong tap changes nothing.",
+      "image": {
+        "file": "img/08-people.png",
+        "alt": "Agam’s People screen on a laptop, asking “Make Farida Khan an Admin?” and saying what an Admin can do, with a Yes button and a Cancel button.",
+        "width": 2880,
+        "height": 1800
+      },
+      "tests": [
+        "admins.spec.ts: Hari makes a person an Admin after a question that says what an Admin can do; that Admin cannot touch Hari"
+      ]
+    },
+    {
+      "id": "report",
+      "feature": "A report that prints",
+      "benefit": "Hand a contractor the open jobs on paper.",
+      "image": {
+        "file": "img/09-report.png",
+        "alt": "A printed report of open jobs, one row each: number, title, area, status, priority, who has it, due date and what it waits for.",
+        "width": 2400,
+        "height": 1696
+      },
+      "tests": [
+        "flows.spec.ts: report: print view and CSV download"
+      ]
+    },
+    {
+      "id": "dark",
+      "feature": "Light and dark",
+      "benefit": "Easy on the eyes at night. It follows the device, or your own choice.",
+      "image": {
+        "file": "img/10-home-dark.png",
+        "alt": "Agam’s home screen on a laptop in the dark theme, with counts, jobs that can start now, jobs held up by another, and progress by area.",
+        "width": 2880,
+        "height": 1800
+      },
+      "tests": [
+        "basics.spec.ts: a person can choose System, Light or Dark, and the choice stays after a reload"
+      ]
+    }
+  ],
+  "choices_title": "Three choices behind it",
+  "choices": [
+    {
+      "name": "A question never moves a job",
+      "text": "Comments and status are separate. Anyone can ask or answer without marking a job started or finished by accident."
+    },
+    {
+      "name": "Photos are never required",
+      "text": "Adding or finishing a job takes no photo, so nobody puts it off for want of one."
+    },
+    {
+      "name": "It doesn’t depend on me",
+      "text": "A second person can be an Admin, and everyone who works on jobs can mark one Not needed. The list stays right when I’m away."
+    }
+  ],
+  "made": "I decided what Agam does, wrote down how it should behave, set the tests it must pass and released it. Claude Code wrote the code. It runs on Cloudflare, with a TypeScript server.",
+  "tested": [
+    "Before the live version was released, 573 automatic checks of the server and 519 of the screens passed. The screen checks run at phone and laptop sizes.",
+    "They act out what goes wrong in real use: two people changing the same date, a phone losing its signal, a wrong tap, very large text."
+  ],
+  "blockers": [],
+  "source": {
+    "repo": "agam-case-study (local folder)",
+    "commit": "4a7073c",
+    "files": [
+      "pictures/01-tasks-dark.png",
+      "pictures/01-tasks.png",
+      "pictures/02-home-phone.png",
+      "pictures/03a-task-phone.png",
+      "pictures/03b-comments-phone.png",
+      "pictures/04-board.png",
+      "pictures/05-clash.png",
+      "pictures/06-photo.png",
+      "pictures/07-large-text-150.png",
+      "pictures/08-people.png",
+      "pictures/09-report.png",
+      "pictures/10-home-dark.png",
+      "words.json"
+    ],
+    "imported": "2026-12-28"
+  }
+}

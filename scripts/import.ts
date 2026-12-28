@@ -5,21 +5,25 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { adaptAgam } from './adapters/agam.ts';
 import { adaptAgentApprovals } from './adapters/agent-approvals.ts';
 import { adaptBookingAssistant } from './adapters/booking-assistant.ts';
 import { adaptClientProjects } from './adapters/client-projects.ts';
+import { adaptDocExtract } from './adapters/doc-extract.ts';
 import { adaptDocQa } from './adapters/doc-qa.ts';
 import { adaptLeadToCrm } from './adapters/lead-to-crm.ts';
 import type { Read } from './adapters/common.ts';
 import { validateRecord } from './checks.ts';
 import { matRecord } from './mat.ts';
 
-const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals, 'booking-assistant': adaptBookingAssistant, 'client-projects': adaptClientProjects };
+const ADAPTERS: Record<string, typeof adaptDocQa> = { 'doc-qa': adaptDocQa, 'lead-to-crm': adaptLeadToCrm, 'agent-approvals': adaptAgentApprovals, 'booking-assistant': adaptBookingAssistant, 'client-projects': adaptClientProjects, 'doc-extract': adaptDocExtract, agam: adaptAgam };
 // A page is named after its demo's address (SPEC.md section 3); a repo folder with another name is given here.
-const FOLDER: Record<string, string> = { 'agent-approvals': 'agent-mcp', 'client-projects': 'saas-app' };
+const FOLDER: Record<string, string> = { 'agent-approvals': 'agent-mcp', 'client-projects': 'saas-app', agam: 'agam-case-study' };
 // The private working repo each import reads from, recorded as the record's source (the public copies carry no history,
 // so the imported commit exists only here).
-const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp', 'booking-assistant': 'hari-mg/booking-assistant', 'client-projects': 'hari-mg/saas-app' };
+const SOURCE_REPO: Record<string, string> = { 'doc-qa': 'hari-mg/doc-qa', 'lead-to-crm': 'hari-mg/lead-to-crm', 'agent-approvals': 'hari-mg/agent-mcp', 'booking-assistant': 'hari-mg/booking-assistant', 'client-projects': 'hari-mg/saas-app', 'doc-extract': 'hari-mg/doc-extract' };
+// Agam's pages folder is on this Mac only, so its record names the folder.
+const repoName = (s: string) => (SOURCE_REPO[s] ? `https://github.com/${SOURCE_REPO[s]}` : `${FOLDER[s] ?? s} (local folder)`);
 
 const args = process.argv.slice(2);
 const slug = args[0];
@@ -44,13 +48,13 @@ const read: Read = (path) => {
 const words = JSON.parse(readFileSync(wordsFile, 'utf8'));
 if (words.slug !== slug) { console.error(`${wordsFile}: slug "${words.slug}" is not "${slug}"`); process.exit(1); }
 const imported = new Date().toISOString().slice(0, 10);
-const { record, images } = ADAPTERS[slug](read, words, { repo: `https://github.com/${SOURCE_REPO[slug]}`, commit, imported });
+const { record, images, asTaken } = ADAPTERS[slug](read, words, { repo: repoName(slug), commit, imported });
 // Round 3, decision 2: every screenshot trimmed and given an even margin in its own edge colour; the hero's 16:10 home crop.
 const files = new Map(images.map(({ from, to }) => [to, read(from)!] as [string, Buffer]));
 // A feature picture taller than its row allows is cut by hand at a row named in the words file ("feature_crop").
 // A source screenshot that ends part-way through a line is cut at a row named in the words file ("picture_cut").
 // A picture of something that carries on below its cut keeps no margin at the bottom ("open_end").
-await matRecord(record, files, words.mat_edge ?? {}, words.feature_crop ?? {}, words.picture_cut ?? {}, words.open_end ?? []);
+if (!asTaken) await matRecord(record, files, words.mat_edge ?? {}, words.feature_crop ?? {}, words.picture_cut ?? {}, words.open_end ?? []);
 
 const errors = validateRecord(record);
 if (errors.length) { console.error(`Not imported; the record fails its checks:\n- ${errors.join('\n- ')}`); process.exit(1); }

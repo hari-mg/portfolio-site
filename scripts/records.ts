@@ -17,13 +17,26 @@ function filesOf(r: any): string[] {
   const add = (img: any) => { if (img) for (const k of ['file', 'dark']) { if (img[k]) out.push(img[k]); if (img.home?.[k]) out.push(img.home[k]); if (img.crop?.[k]) out.push(img.crop[k]); } };
   add(r.hero_image);
   if (r.film) { add(r.film.poster); out.push(r.film.file, r.film.captions); }
-  for (const f of r.features) { add(f.image); if (f.video) out.push(f.video.file); }
+  for (const f of r.features) { add(f.image); add(f.image2); if (f.video) out.push(f.video.file); }
   return out;
 }
 
-/** A sample is listed only once it is live: a demo, public code, a dated release report and no blocker (batch 1; D-59). */
+/** A sample is listed only once it is live: a demo, public code, a dated release report and no blocker (batch 1; D-59).
+ * A case study has none of the three and is listed without them (Hari, 2026-12-28: "Add it now"; D-69); a blocker still
+ * keeps it off. */
 export function isLive(r: any): boolean {
+  if (r.kind === 'case-study') return !(r.blockers?.length);
   return r.kind === 'sample' && !!r.demo_url && !!r.code_url && !!r.report?.run_date && !(r.blockers?.length);
+}
+
+/** Samples by number, then the case studies. */
+export const inOrder = (a: any, b: any): number => Number(a.kind !== 'sample') - Number(b.kind !== 'sample') || (a.number ?? 0) - (b.number ?? 0);
+
+const word = (n: number) => COUNT_WORDS[n] ?? String(n);
+/** The heading over the list: how many samples, then the live products (which are not samples). */
+export function headingOf(samples: number, products: number): string {
+  const s = `${word(samples)} sample${samples === 1 ? '' : 's'}`;
+  return products ? `${s} and ${products === 1 ? 'a live product' : `${word(products).toLowerCase()} live products`}` : s;
 }
 
 export function loadRecords() {
@@ -44,11 +57,11 @@ export function loadRecords() {
   if (errors.length) throw new Error(`Sample records failed their checks:\n- ${errors.join('\n- ')}`);
   const limit = Number(process.env.SITE_FIXTURE_LIMIT ?? 0);
   const listed = all
-    .filter((r) => r.kind === 'sample' && (PREVIEW || isLive(r)))
-    .sort((a, b) => a.number - b.number)
+    .filter((r) => PREVIEW || isLive(r))
+    .sort(inOrder)
     .slice(0, FIXTURES && limit > 0 ? limit : undefined)
     .map((r) => ({ ...r, shown: shownGuarantees(r), home: homeGuarantee(r), runDate: r.report ? longDate(r.report.run_date) : undefined }));
-  const n = listed.length;
+  const n = listed.filter((r) => r.kind === 'sample').length;
   return {
     root: ROOT,
     fixtures: FIXTURES,
@@ -56,8 +69,10 @@ export function loadRecords() {
     all,
     listed,
     count: n,
-    countWord: COUNT_WORDS[n] ?? String(n),
-    countLower: (COUNT_WORDS[n] ?? String(n)).toLowerCase(),
+    products: listed.length - n,
+    heading: headingOf(n, listed.length - n),
+    countWord: word(n),
+    countLower: word(n).toLowerCase(),
     plural: n === 1 ? '' : 's',
   };
 }

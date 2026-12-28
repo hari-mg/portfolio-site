@@ -2,7 +2,7 @@
 // Decision each feeds: whether the kit is ready for the first release once sample 1 is live and Hari says yes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkFilms, filmPieces, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
+import { buildHeaders, buildRedirects, checkHeaders, checkRedirects, inlineScriptHashes, publicFiles, scanText, strayHosts, demoTargets, checkUrls, unhashedPictures, checkWorkflow, checkWrangler, checkFilms, filmPieces, checkLaunch, distHash, pngMetadata, headersFor } from '../scripts/kit.ts';
 import { readFileSync } from 'node:fs';
 import { PIECE, pieceAt } from '../hosting/pieces.ts';
 
@@ -137,6 +137,13 @@ test('scan: finds keys, emails, phone numbers, home folders and hours-log lines;
   // Still passing: numbers in code, a lock file's hashes, a short token in a test.
   assert.deepEqual(scanText('src/x.ts', 'const ms = 1765432100123; const w = 1600; version 4.173.1'), []);
   assert.deepEqual(scanText('test/x.test.ts', "const token = 'tok123';"), []);
+});
+
+test('public copy: the only addresses of ours it names are the samples\' demos, www and made-up ones', () => {
+  const at = (h: string) => `see https://${h}.hariharan` + 'mohan.com/';
+  assert.deepEqual(strayHosts('src/x.ts', [at('doc-qa'), at('www'), at('fixture-one'), 'https://hariharanmohan.com/#work'].join(' '), ['doc-qa']), []);
+  assert.match(strayHosts('test/x.test.ts', at('house-app'), ['doc-qa']).join('\n'), /test\/x\.test\.ts: .*house-app/);
+  assert.equal(strayHosts('src/x.ts', at('Doc-QA') + at('lead-to-crm'), ['doc-qa']).length, 1);
 });
 
 test('daily check: only listed samples, both their demo and their code; failures named', async () => {
@@ -328,14 +335,14 @@ test('pictures opened full size: their own policy lets the browser style its pic
   assert.match(checkHeaders(scripted, [page()]).join('\n'), /picture/);
 });
 
-test('the daily check lists the same samples the site lists (its own copy of the live rule, so it needs no packages)', async () => {
+test('the daily check lists the same samples the site lists (its own copy of the live rule, so it needs no packages); a case study has no demo or code to open', async () => {
   const { isLive } = await import('../scripts/records.ts');
   const { readdirSync, readFileSync, existsSync } = await import('node:fs');
   const { join } = await import('node:path');
   const records = ['fixtures/samples', 'content/samples'].flatMap((root) => readdirSync(root)
     .map((d) => join(root, d, 'sample.json')).filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8'))));
   const variants = records.flatMap((r) => [r, { ...r, blockers: ['x'] }, { ...r, demo_url: '' }, { ...r, report: undefined }, { ...r, kind: 'case' }]);
-  for (const r of variants) assert.equal(demoTargets([r]).length > 0, isLive(r), `${r.slug} ${JSON.stringify({ b: r.blockers, d: r.demo_url, k: r.kind })}`);
+  for (const r of variants) assert.equal(demoTargets([r]).length > 0, r.kind === 'sample' && isLive(r), `${r.slug} ${JSON.stringify({ b: r.blockers, d: r.demo_url, k: r.kind })}`);
   assert.ok(variants.some((r) => isLive(r)) && variants.some((r) => !isLive(r)));
 });
 

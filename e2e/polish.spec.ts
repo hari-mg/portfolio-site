@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 const BASE = 'http://127.0.0.1:8095';
 const THEMES = ['light', 'dark'] as const;
-const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['client-projects', '/samples/client-projects/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/'], ['404', '/no-such-page/']] as const;
+const PAGES = [['home', '/'], ['doc-qa', '/samples/doc-qa/'], ['lead-to-crm', '/samples/lead-to-crm/'], ['client-projects', '/samples/client-projects/'], ['agent-approvals', '/samples/agent-approvals/'], ['booking-assistant', '/samples/booking-assistant/'], ['doc-extract', '/samples/doc-extract/'], ['agam', '/samples/agam/'], ['404', '/no-such-page/']] as const;
 const SHOTS = 'review-shots/batch-3';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -37,12 +37,12 @@ test('text at 200% (the browser text-size setting): no sideways scroll and nothi
 test('print: no header, footer, viewer list or buttons; every sample prints; captured (SPEC section 9, B Print)', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.emulateMedia({ media: 'print' });
-  for (const [name, path] of PAGES.slice(0, 5)) {
+  for (const [name, path] of PAGES.slice(0, 8)) {
     await page.goto(BASE + path);
     for (const sel of ['.skip', '.top', 'body > footer', '.theme', '.vlist', '.acts .btn']) {
       for (const el of await page.locator(sel).all()) await expect(el, `${name}: ${sel}`).toBeHidden();
     }
-    if (name === 'home') { await expect(page.locator('.stage .vp')).toHaveCount(5); for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible(); }
+    if (name === 'home') { await expect(page.locator('.stage .vp')).toHaveCount(7); for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible(); }
     // The misses fold on screen but print in full (step 2 build review).
     if (name !== 'home') for (const li of await page.locator('.misses2 li').all()) await expect(li, `${name}: a miss left off the paper`).toBeVisible();
     // Every sample page says it is a sample, on paper too, in dark ink (the browser drops background colours).
@@ -76,7 +76,7 @@ test('pictures: each has its size set; those below the first screen load lazily,
   const problems: string[] = [];
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     await page.setViewportSize({ width, height });
-    for (const [name, path] of PAGES.slice(0, 5)) {
+    for (const [name, path] of PAGES.slice(0, 8)) {
       await page.goto(BASE + path);
       problems.push(...(await page.evaluate(([name, width]) => [...document.images].flatMap((i) => {
         const out: string[] = [];
@@ -98,7 +98,7 @@ for (const theme of THEMES) for (const [width, height] of [[1440, 900], [390, 84
   await setTheme(page, theme);
   await page.setViewportSize({ width, height });
   await page.route(/\.(avif|webp|jpe?g|png|svg|woff2)$/, (r) => setTimeout(() => r.continue(), 600));
-  for (const [name, path] of PAGES.slice(0, 5)) {
+  for (const [name, path] of PAGES.slice(0, 8)) {
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
     const cls = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -119,9 +119,9 @@ test.describe('with script off', () => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(BASE + '/');
-      await expect(page.locator('.stage .vp')).toHaveCount(5);
+      await expect(page.locator('.stage .vp')).toHaveCount(7);
       for (const a of await page.locator('.stage .vp').all()) await expect(a).toBeVisible();
-      for (const [name, path] of PAGES.slice(1, 6)) {
+      for (const [name, path] of PAGES.slice(1, 8)) {
         await page.goto(BASE + path);
         const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-feature], .report, h2')].filter((e) => !(e as HTMLElement).offsetParent).length);
         expect(hidden, `${name} at ${width}`).toBe(0);
@@ -219,7 +219,7 @@ test('a list with its bullets hidden still says it is a list (Safari drops list 
 });
 
 test('batch 3 recheck N1: the space beside a kept-whole hyphenated word shows (titles, viewer, boxes)', async ({ page }) => {
-  for (const [name, path] of PAGES.slice(0, 5)) {
+  for (const [name, path] of PAGES.slice(0, 8)) {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(BASE + path);
@@ -254,7 +254,7 @@ test('batch 3 recheck N3: the dark theme prints its pictures in their light copi
   await page.setViewportSize({ width: 1024, height: 900 });
   await setTheme(page, 'dark');
   await page.emulateMedia({ media: 'print' });
-  for (const [name, path] of PAGES.slice(0, 5)) {
+  for (const [name, path] of PAGES.slice(0, 8)) {
     await page.goto(BASE + path);
     const dark = await page.locator('img.td').evaluateAll((l) => l.filter((e) => getComputedStyle(e).display !== 'none').length);
     expect(dark, `${name}: dark pictures on paper`).toBe(0);

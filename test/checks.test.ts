@@ -115,8 +115,8 @@ test('token test: a raw colour, a second font or a rounded corner fails', () => 
 });
 
 test('every sample page carries the made-up-data label', () => {
-  assert.ok(checkLabel('<main>no label</main>').length > 0);
-  assert.deepEqual(checkLabel('<p class="label">Sample project with made-up data. Brightnook is not a real company.</p>'), []);
+  assert.ok(checkLabel('<main>no label</main>', 'sample').length > 0);
+  assert.deepEqual(checkLabel('<p class="label">Sample project with made-up data. Brightnook is not a real company.</p>', 'sample'), []);
 });
 
 test('D-59 on the page: each feature appears, and each off-demo one with its "Not in this demo" line', () => {

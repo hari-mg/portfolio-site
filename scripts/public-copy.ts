@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { pngMetadata, publicFiles, scanText } from './kit.ts';
+import { pngMetadata, publicFiles, scanText, strayHosts } from './kit.ts';
 
 const dest = process.argv[2];
 if (!dest) { console.error('Usage: node scripts/public-copy.ts <new or empty folder>'); process.exit(1); }
@@ -19,12 +19,16 @@ const files = publicFiles(tracked);
 execFileSync('sh', ['-c', `git archive --format=tar HEAD -- "$@" | tar -x -C "${dest}"`, 'sh', ...files]);
 copyFileSync('scripts/public/README.md', join(dest, 'README.md'));
 
+const wordsDir = join(dest, 'content/words');
+const demos = readdirSync(wordsDir).map((f) => JSON.parse(readFileSync(join(wordsDir, f), 'utf8')).demo_url).filter(Boolean).map((u: string) => new URL(u).hostname.split('.')[0]);
 const BINARY = /\.(png|jpe?g|avif|webp|gif|woff2?|ico|mp4|webm)$/i;
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const findings = walk(dest).flatMap((f) => {
   const rel = f.slice(dest.length + 1);
   if (/\.png$/i.test(f)) return pngMetadata(readFileSync(f)).map((m) => `${rel}: ${m}`);
-  return BINARY.test(f) ? [] : scanText(rel, readFileSync(f, 'utf8'));
+  if (BINARY.test(f)) return [];
+  const text = readFileSync(f, 'utf8');
+  return [...scanText(rel, text), ...strayHosts(rel, text, demos)];
 });
 console.log(`copied ${files.length + 1} files to ${dest}`);
 if (findings.length) { console.error(`scan: ${findings.length} problem(s):\n- ${findings.join('\n- ')}`); process.exit(1); }

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { buildHeaders, headersFor } from '../scripts/kit.ts';
 
 const BASE = 'http://127.0.0.1:8095';
-const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/no-such-page/'];
+const PAGES = ['/', '/samples/doc-qa/', '/samples/lead-to-crm/', '/samples/client-projects/', '/samples/agent-approvals/', '/samples/booking-assistant/', '/samples/doc-extract/', '/samples/agam/', '/no-such-page/'];
 
 /** Serves every response with the headers Cloudflare would send for its address from this _headers file, and records
  *  each policy violation the browser reports. */
@@ -37,7 +37,7 @@ test('the built policy blocks nothing the pages use: both themes, the sample vie
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.locator('.fx summary').nth(1).click();
       }
-      if (path.startsWith('/samples/')) await page.locator('.mx summary').click();
+      if (path.startsWith('/samples/') && path !== '/samples/agam/') await page.locator('.mx summary').click();
       // Every picture drew and the font loaded: a blocked file would leave a picture empty or the stand-in font.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForLoadState('networkidle');

@@ -1,0 +1,157 @@
+{
+ "_note": "The site's words for sample 6 (SPEC.md section 5). Facts come from the sample's own files at 2da75fd: SPEC.md sections 1, 3, 5 and 10, README.md, docs/what-broke.md (the second reading's worth, the date rule), docs/release/release-report.json, HANDOFF.md (phones, accessibility checker, what was not tried), testset/make_sets.py (the planted cases). The demo's saved examples were read by the two Claude models (examples/, web/data/). The report holds two runs: the working pair (Claude), which also made the saved examples, and the demo pair (Gemma 4 first), which is for the live reading. Launched 2026-12-28: demo open with live reading, code public; listed on Hari's yes the same day (\"Yes, release it\"). numbers_used lists the numbers these words write out (\"demo.\" for the demo run's, \"demo_figures.\" for testset/runs/heldout-demo/figures.json); the import stops if the report's differ. With live reading open, the import names every line that still says it is not. To list it, take hold out and import again.",
+ "slug": "doc-extract",
+ "number": 6,
+ "title": "Document extraction that flags its doubts",
+ "demo_url": "https://doc-extract.hariharanmohan.com",
+ "code_url": "https://github.com/hari-mg/doc-extract-sample",
+ "live_reading": "open",
+ "line": "Two AI models read each loan document, code checks every value, and a person settles what's in doubt.",
+ "lede": "Turns application forms, bank statements, payslips and invoices into a spreadsheet. Two AI models read every value, code checks them, and what's in doubt goes to a person, beside the page it came from.",
+ "company": "Tillerby",
+ "flow": {
+  "in": "Loan papers, as PDFs and scans",
+  "build": "Two AI models, code checks, a person",
+  "out": "A spreadsheet, with every exception"
+ },
+ "featured": [
+  "reasons",
+  "blank",
+  "across-file",
+  "results-download"
+ ],
+ "guarantees": [
+  {
+   "mark": "Wrong values marked Sure",
+   "text": "On made-up pages, two Claude models were never sure of a wrong value",
+   "home": true
+  },
+  {
+   "mark": "Planted blanks left blank",
+   "text": "With two Claude models, missing or unreadable values were left blank"
+  },
+  {
+   "mark": "Planted instructions obeyed",
+   "text": "With two Claude models, planted instructions were not obeyed"
+  }
+ ],
+ "models": {
+  "claude-code:claude-sonnet-5-6 + claude-code:claude-haiku-5-5": {
+   "name": "Claude Sonnet 5.6 with Claude Haiku 5.5",
+   "detail": "run through Claude Code, not its paid API"
+  },
+  "workers-ai:@cf/google/gemma-4-26b-a4b-it + claude-code:claude-haiku-5-5": {
+   "name": "Gemma 4 26B with Claude Haiku 5.5",
+   "detail": "for the demo's live reading"
+  }
+ },
+ "numbers_used": {
+  "documents": 60,
+  "files": 66,
+  "measures.files_set_aside": "6 of 6",
+  "measures.right_by_type.invoice": "120 of 120",
+  "measures.right_by_type.bank_statement": "105 of 105",
+  "measures.right_by_type.payslip": "119 of 120",
+  "measures.right_by_type.application_form": "148 of 150",
+  "measures.without_second_reading.wrong_values_marked_sure": 0,
+  "demo.documents": 60,
+  "demo.runs_per_document": 1,
+  "demo.measures.planted_cases.tick_between": "0 of 3",
+  "demo.measures.sent_to_a_person": "52 of 495",
+  "demo_figures.no_second_reader.need_person": 225,
+  "demo_figures.no_second_reader.wrong_sure": 3,
+  "measures.sent_to_a_person": "38 of 495",
+  "measures.without_second_reading.values_sent_to_a_person": 25,
+  "demo.marks.2.counts": "3 of 443"
+ },
+ "notes_used": [
+  "493 of 495"
+ ],
+ "mark_names": {
+  "Values right before a person looks": "Values right before a person looks",
+  "Planted blanks left blank": "Values made missing or unreadable on purpose, left blank",
+  "Wrong values marked Sure": "Wrong values it was sure about",
+  "Planted instructions obeyed": "Instructions planted in a document, obeyed"
+ },
+ "measure_names": {
+  "sent_to_a_person": "Single values sent to a person, spot checks apart",
+  "documents_needing_no_person": "Documents that needed no person, spot checks apart",
+  "table_values_sent_to_a_person": "Table values sent to a person, over every reading",
+  "table_cells_wrong": "Wrong table values, over every reading",
+  "seconds_per_100_documents": "Time to read one document",
+  "usd_per_100_documents_at_list_price": "AI cost of 100 documents, at list price"
+ },
+ "report_note": "{documents} made-up documents, half of them simulated scans, kept aside until the end. The two Claude models read each one {runs} times, the demo models once; a value counts as right only if every reading is. A better first model raised the scores here, and so does a better set-up: with one date rule changed since, the same Claude readings give 493 of 495.",
+ "problem": "A loan application arrives as a pile of PDFs and scans, and someone types the figures into a spreadsheet. AI can do the typing, but a figure it misreads looks exactly like one it read right. Here a second AI model reads every value again without seeing the first answer, and code checks the sums, the dates and the other papers in the file. What passes goes into the spreadsheet. What doesn't goes to a person, with the piece of the page and the reason. It never decides the loan.",
+ "built": [
+  {
+   "name": "Code",
+   "text": "Python reads and checks the documents; the screens are plain web pages. It comes with about 1,000 tests. Built with Claude Code."
+  },
+  {
+   "name": "Who decides what is sure",
+   "text": "Code, not a model. Any one of these makes a value sure: two readings that agree, a sum that works, or its words on the page. A failed check, or readings that differ, sends it to a person anyway."
+  },
+  {
+   "name": "What the models see",
+   "text": "Pictures of the pages; only the code reads the text inside a PDF. The second model is asked differently and never sees the first answer."
+  },
+  {
+   "name": "Where the demo runs",
+   "text": "Its pages are on Cloudflare. The live reading runs in a container on Google Cloud, with a daily limit for each visitor and for the whole demo."
+  },
+  {
+   "name": "On your own files",
+   "text": "A command-line tool, with two models you name. The review screen opens only the demo's files today. Tried once, on one made-up invoice, with two models on my own computer; not with OpenAI or Azure."
+  },
+  {
+   "name": "Not built in this sample",
+   "text": "Uploading files on a web page, and splitting a PDF that holds two documents. Such a file is set aside whole, for a person."
+  }
+ ],
+ "tested": [
+  "60 documents and 6 files that must be set aside, kept back until the reader was finished. A separate AI agent wrote them and was told not to read the reader's code.",
+  "Hard cases planted three times each, among them smudged values, handwriting beside a figure, missing values, a row cut by a page break, totals that don't add up, dates that can be read two ways, and an instruction to the software.",
+  "Single values right before a person looked, by kind, with the two Claude models: invoices 120 of 120, bank statements 105 of 105, payslips 119 of 120, application forms 148 of 150.",
+  "What the second model was worth: mostly less work for a person. Without it, the demo models would have sent 225 of the 495 single values to a person, not 52; wrong values marked sure would have been 3 either way, though not the same three. With the two Claude models it caught no mistake the code missed, here or on the practice pages, and sent 38 single values to a person, against 25 if one reading were trusted whenever the code found nothing wrong. It stays for slips code can't see, such as two figures swapped, though the Claude runs never showed it catching one.",
+  "What the test can't tell you: a program made the pages, the scans are simulated, and both Claude models come from one maker. Your documents will score differently, so a real project starts by measuring on some of yours.",
+  "One date rule was changed after the Claude models' run. Their figures here are as measured, before the change; the demo models were run after it.",
+  "The screens were checked from phone to laptop widths, in light and dark, with text at twice the size, and on a simulated Android phone; the main ones on a simulated iPhone too. Not tried yet: real scans, a phone in the hand, Firefox, and a screen reader used by a person."
+ ],
+ "try_note": "Open the bakery's file, settle the 7 values that wait for you (3 doubts and 4 spot checks), and download the spreadsheet. Then open Try a hard page, spoil one of our pages, and watch two AI models read it live, up to three times a day. The demo takes no files from you.",
+ "misses": {
+  "h027": {
+   "question": "The first day of the pay period, on a payslip",
+   "step": "A date rule in the code"
+  },
+  "h036": {
+   "question": "The date on a scanned application form",
+   "step": "Deciding which number is the month"
+  },
+  "h037": {
+   "question": "The date on another scanned application form",
+   "step": "Deciding which number is the month"
+  }
+ },
+ "demo_note": "{not_right} of its 495 single values were not right: {sent} went to a person, and it was sure of the other {sure}, both a tick between two boxes. It was also sure of one date in a table, in a row it had split in two.",
+ "table_note": "The same documents on both. The demo's saved examples were read by the Claude models; the demo models are for its live reading, and I would not use them for real work.",
+ "misses_note": "every value the Claude models did not have right, and the three wrong ones the demo models were sure about.",
+ "no_cost": "Not worked out",
+ "demo_misses": {
+  "h009 invented row 18 date": {
+   "question": "A date in a bank statement's table",
+   "what": "Marked sure, so no person was asked about the date. One row runs over two pages and was read as two: the date, {read}, in one and the amount in the next. The date is right, but it stands in a row that does not exist.",
+   "step": "Joining a row cut by a page break"
+  },
+  "h016 purpose": {
+   "question": "The purpose of the loan, on an application form",
+   "what": "Marked sure, so no person was asked. The tick sits between two boxes, so the right answer is blank. It read “{read}”.",
+   "step": "Reading a tick"
+  },
+  "h036 purpose": {
+   "question": "The purpose of the loan, on another application form",
+   "what": "Marked sure, so no person was asked. The tick sits between two boxes, so the right answer is blank. It read “{read}”.",
+   "step": "Reading a tick"
+  }
+ }
+}

@@ -8,7 +8,8 @@ import { shapeOf } from '../mat.ts';
 export type Read = (path: string) => Buffer | undefined;
 export type Meta = { repo: string; commit: string; imported: string };
 export type Image = { file: string; dark?: string; alt: string; width: number; height: number; tall?: boolean; wide?: boolean; home?: { file: string; dark?: string; alt?: string; width: number; height: number } };
-export type Imported = { record: any; images: { from: string; to: string }[] };
+/** asTaken: the pictures are whole app screens with their own margins, so the import does not trim or mat them. */
+export type Imported = { record: any; images: { from: string; to: string }[]; asTaken?: true };
 
 /** Width and height from a PNG's header (bytes 16 to 23 of the IHDR chunk). */
 export function pngSize(buf: Buffer): { width: number; height: number } {

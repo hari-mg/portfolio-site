@@ -2,7 +2,7 @@
 // Reads the same records the build read (SITE_FIXTURES=1 for the fixture build). Exits 1 on any problem.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
-import { checkContact, checkDemoLinks, checkFeatures, checkHomeResults, checkLabel, checkTokens, idsOf, linkTargets, textOf } from './checks.ts';
+import { checkContact, checkDemoLinks, checkFeatures, checkHomeResults, checkLabel, checkNoDemoOrCode, checkTokens, idsOf, linkTargets, textOf } from './checks.ts';
 import { FIXTURES, loadRecords, PREVIEW } from './records.ts';
 import { checkFilms, checkHeaders, checkRedirects, unhashedPictures } from './kit.ts';
 
@@ -60,7 +60,8 @@ for (const r of listed) {
   const page = join(dist, 'samples', r.slug, 'index.html');
   if (!existsSync(page)) { problems.push(`samples/${r.slug}: no page`); continue; }
   const html = readFileSync(page, 'utf8');
-  add(`samples/${r.slug}`, checkLabel(html));
+  add(`samples/${r.slug}`, checkLabel(html, r.kind));
+  if (r.kind === 'case-study') add(`samples/${r.slug}`, checkNoDemoOrCode(html));
   add(`samples/${r.slug}`, checkFeatures(r, html));
 }
 const built = existsSync(join(dist, 'samples')) ? readdirSync(join(dist, 'samples')) : [];
@@ -95,4 +96,4 @@ if (problems.length) {
   console.error(`${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
   process.exit(1);
 }
-console.log(`checked ${pages.length} pages, ${listed.length} listed samples: no problems`);
+console.log(`checked ${pages.length} pages, ${listed.length} listed pages: no problems`);

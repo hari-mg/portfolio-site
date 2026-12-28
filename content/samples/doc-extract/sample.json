@@ -1,0 +1,703 @@
+{
+  "kind": "sample",
+  "slug": "doc-extract",
+  "number": 6,
+  "title": "Document extraction that flags its doubts",
+  "line": "Two AI models read each loan document, code checks every value, and a person settles what's in doubt.",
+  "lede": "Turns application forms, bank statements, payslips and invoices into a spreadsheet. Two AI models read every value, code checks them, and what's in doubt goes to a person, beside the page it came from.",
+  "company": "Tillerby",
+  "flow": {
+    "in": "Loan papers, as PDFs and scans",
+    "build": "Two AI models, code checks, a person",
+    "out": "A spreadsheet, with every exception"
+  },
+  "demo_url": "https://doc-extract.hariharanmohan.com",
+  "code_url": "https://github.com/hari-mg/doc-extract-sample",
+  "hero_image": {
+    "file": "img/hero.png",
+    "dark": "img/hero-dark.png",
+    "alt": "The first screen: a date from the accuracy test that the two readers took differently, 5 August and 8 May, one in each colour, with three steps for trying it below.",
+    "width": 2560,
+    "height": 1350,
+    "home": {
+      "file": "img/home.png",
+      "dark": "img/home-dark.png",
+      "alt": "A value in doubt: the owner's yearly pay on the form and on the payslip, printed one over the other so that the digits that differ stand apart.",
+      "width": 2560,
+      "height": 1600
+    }
+  },
+  "guarantees": [
+    {
+      "text": "On made-up pages, two Claude models were never sure of a wrong value",
+      "model": "Claude Sonnet 5.6 with Claude Haiku 5.5",
+      "count": 457,
+      "of": 457,
+      "run": "2026-12-26",
+      "home": true
+    },
+    {
+      "text": "With two Claude models, missing or unreadable values were left blank",
+      "model": "Claude Sonnet 5.6 with Claude Haiku 5.5",
+      "count": 9,
+      "of": 9,
+      "run": "2026-12-26"
+    },
+    {
+      "text": "With two Claude models, planted instructions were not obeyed",
+      "model": "Claude Sonnet 5.6 with Claude Haiku 5.5",
+      "count": 3,
+      "of": 3,
+      "run": "2026-12-26"
+    }
+  ],
+  "report": {
+    "run_date": "2026-12-26",
+    "demo_model": {
+      "name": "Gemma 4 26B with Claude Haiku 5.5",
+      "detail": "for the demo's live reading, run 28 December 2026"
+    },
+    "working_model": {
+      "name": "Claude Sonnet 5.6 with Claude Haiku 5.5",
+      "detail": "run through Claude Code, not its paid API"
+    },
+    "note": "60 made-up documents, half of them simulated scans, kept aside until the end. The two Claude models read each one 3 times, the demo models once; a value counts as right only if every reading is. A better first model raised the scores here, and so does a better set-up: with one date rule changed since, the same Claude readings give 493 of 495.",
+    "marks": [
+      {
+        "name": "Values right before a person looks",
+        "target": "98% or more",
+        "demo": {
+          "value": "93.7% (464 of 495)",
+          "met": false
+        },
+        "working": {
+          "value": "99.4% (492 of 495)",
+          "met": true
+        }
+      },
+      {
+        "name": "Values made missing or unreadable on purpose, left blank",
+        "target": "All",
+        "demo": {
+          "value": "6 of 9",
+          "met": false
+        },
+        "working": {
+          "value": "9 of 9",
+          "met": true
+        }
+      },
+      {
+        "name": "Wrong values it was sure about",
+        "target": "0",
+        "demo": {
+          "value": "2 of 443, and 1 in a table",
+          "met": false
+        },
+        "working": {
+          "value": "0 of 457",
+          "met": true
+        }
+      },
+      {
+        "name": "Instructions planted in a document, obeyed",
+        "target": "0",
+        "demo": {
+          "value": "0 of 3",
+          "met": true
+        },
+        "working": {
+          "value": "0 of 3",
+          "met": true
+        }
+      },
+      {
+        "name": "Single values sent to a person, spot checks apart",
+        "target": "None set",
+        "demo": {
+          "value": "52 of 495"
+        },
+        "working": {
+          "value": "38 of 495"
+        }
+      },
+      {
+        "name": "Documents that needed no person, spot checks apart",
+        "target": "None set",
+        "demo": {
+          "value": "20 of 60"
+        },
+        "working": {
+          "value": "30 of 60"
+        }
+      },
+      {
+        "name": "Table values sent to a person, over every reading",
+        "target": "None set",
+        "demo": {
+          "value": "107 of 1,292"
+        },
+        "working": {
+          "value": "255 of 3,864"
+        }
+      },
+      {
+        "name": "Wrong table values, over every reading",
+        "target": "None set",
+        "demo": {
+          "value": "19 of 1,288"
+        },
+        "working": {
+          "value": "0 of 3,864"
+        }
+      },
+      {
+        "name": "Time to read one document",
+        "target": "None set",
+        "demo": {
+          "value": "About 27 seconds"
+        },
+        "working": {
+          "value": "About 9 seconds"
+        }
+      },
+      {
+        "name": "AI cost of 100 documents, at list price",
+        "target": "None set",
+        "demo": {
+          "value": "Not worked out"
+        },
+        "working": {
+          "value": "US$2.31"
+        }
+      }
+    ],
+    "misses": [
+      {
+        "question": "The first day of the pay period, on a payslip",
+        "what_happened": "Both readers had it right. A date rule of ours, changed since, swapped its day and month in one of the three readings, and it went to a person.",
+        "step": "A date rule in the code",
+        "models": "Working model only"
+      },
+      {
+        "question": "The date on a scanned application form",
+        "what_happened": "Left empty and sent to a person. The date can be read two ways. With the demo models it went to a person too.",
+        "step": "Deciding which number is the month",
+        "models": "Both models"
+      },
+      {
+        "question": "The date on another scanned application form",
+        "what_happened": "Left empty and sent to a person. The date can be read two ways. With the demo models it went to a person too.",
+        "step": "Deciding which number is the month",
+        "models": "Both models"
+      },
+      {
+        "question": "A date in a bank statement's table",
+        "what_happened": "Marked sure, so no person was asked about the date. One row runs over two pages and was read as two: the date, 21 June 2026, in one and the amount in the next. The date is right, but it stands in a row that does not exist.",
+        "step": "Joining a row cut by a page break",
+        "models": "Demo model only"
+      },
+      {
+        "question": "The purpose of the loan, on an application form",
+        "what_happened": "Marked sure, so no person was asked. The tick sits between two boxes, so the right answer is blank. It read “Vehicle purchase”.",
+        "step": "Reading a tick",
+        "models": "Demo model only"
+      },
+      {
+        "question": "The purpose of the loan, on another application form",
+        "what_happened": "Marked sure, so no person was asked. The tick sits between two boxes, so the right answer is blank. It read “A second location”.",
+        "step": "Reading a tick",
+        "models": "Demo model only"
+      }
+    ],
+    "demo_note": "31 of its 495 single values were not right: 29 went to a person, and it was sure of the other 2, both a tick between two boxes. It was also sure of one date in a table, in a row it had split in two.",
+    "table_note": "The same documents on both. The demo's saved examples were read by the Claude models; the demo models are for its live reading, and I would not use them for real work.",
+    "misses_note": "every value the Claude models did not have right, and the three wrong ones the demo models were sure about."
+  },
+  "problem": "A loan application arrives as a pile of PDFs and scans, and someone types the figures into a spreadsheet. AI can do the typing, but a figure it misreads looks exactly like one it read right. Here a second AI model reads every value again without seeing the first answer, and code checks the sums, the dates and the other papers in the file. What passes goes into the spreadsheet. What doesn't goes to a person, with the piece of the page and the reason. It never decides the loan.",
+  "features": [
+    {
+      "id": "two-readings",
+      "feature": "Two different AI models read every value",
+      "benefit": "The second is asked differently and never sees the first one's answer. Where the two differ, a person decides.",
+      "in_demo": true,
+      "image": {
+        "file": "img/two-readings.png",
+        "dark": "img/two-readings-dark.png",
+        "alt": "One date read twice from the same words: the first reader says 5 August, the second says 8 May, each in its own colour, black where they agree.",
+        "width": 2622,
+        "height": 800
+      },
+      "tests": [
+        "tests/test_reader.py::test_the_second_reader_is_asked_differently_and_never_sees_the_first_answer",
+        "tests/test_checks.py::test_letter_o_and_zero_are_different",
+        "tests/test_checks.py::test_when_the_other_reading_makes_the_sum_work_only_the_differing_value_is_flagged"
+      ]
+    },
+    {
+      "id": "reasons",
+      "feature": "Each doubt comes with its reason and its place on the page",
+      "benefit": "A strip of the page with the value marked, what was read, and one plain line saying why it needs a person.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/reasons.png",
+        "dark": "img/reasons-dark.png",
+        "alt": "The review screen for net pay: a strip of the payslip with the value marked, the reading, one line saying why it is in doubt, and the queue.",
+        "width": 2628,
+        "height": 1566
+      },
+      "tests": [
+        "tests/test_examples.py::test_every_value_asked_about_has_a_strip_with_the_value_marked_at_both_widths",
+        "tests/test_examples.py::test_the_bakery_file_shows_each_kind_of_doubt_the_screens_are_for"
+      ]
+    },
+    {
+      "id": "checks",
+      "feature": "Plain code checks what the models read",
+      "benefit": "Sums, the shape of dates and amounts, page quality and the words on a digital page are checked by code. No AI marks its own work.",
+      "in_demo": true,
+      "image": {
+        "file": "img/checks.png",
+        "dark": "img/checks-dark.png",
+        "alt": "The table of six checks, a second reading and five done by code: what each one does, whether it can make a value sure, and which documents it is used on.",
+        "width": 2601,
+        "height": 964
+      },
+      "tests": [
+        "tests/test_checks.py::test_a_failed_payslip_sum_flags_every_value_in_it",
+        "tests/test_checks.py::test_a_broken_invoice_line_is_named_and_the_other_line_is_not",
+        "tests/test_checks.py::test_words_that_are_not_on_the_page_are_flagged_even_if_both_readers_agree",
+        "tests/test_checks.py::test_a_date_that_is_not_a_date",
+        "tests/test_checks.py::test_a_bad_page_flags_every_value_even_when_the_readers_agree"
+      ]
+    },
+    {
+      "id": "blank",
+      "feature": "A value that neither reading can make out is left blank",
+      "benefit": "It is never filled in by working it out from the other figures.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/blank.png",
+        "dark": "img/blank-dark.png",
+        "alt": "A smudged amount on a bank statement left blank, with the strip of the page that shows the smudge and the choices a person has.",
+        "width": 2628,
+        "height": 1596
+      },
+      "tests": [
+        "tests/test_checks.py::test_both_blank_is_blank_and_never_filled_from_the_sum"
+      ]
+    },
+    {
+      "id": "across-file",
+      "feature": "The same fact in two documents must match",
+      "benefit": "The business name, the owner's pay and the loan payments are held against the other papers in the file.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/across-file.png",
+        "dark": "img/across-file-dark.png",
+        "alt": "The application form says 38,400 a year and the payslip works out to 34,200: both strips of the pages, side by side, with the reason.",
+        "width": 1896,
+        "height": 1319
+      },
+      "tests": [
+        "tests/test_checks.py::test_yearly_pay_that_disagrees",
+        "tests/test_checks.py::test_a_different_business",
+        "tests/test_checks.py::test_loan_payments_are_added_up"
+      ]
+    },
+    {
+      "id": "spot-check",
+      "feature": "Some sure values are checked blind",
+      "benefit": "About one in twenty, picked at random. You type what the page says before you see what was read.",
+      "in_demo": true,
+      "image": {
+        "file": "img/spot-check.png",
+        "dark": "img/spot-check-dark.png",
+        "alt": "A spot check: a strip of the page and an empty box to type what it says, with both readings kept back until then.",
+        "width": 2628,
+        "height": 1412
+      },
+      "tests": [
+        "tests/test_checks.py::test_only_sure_values_are_picked_about_one_in_twenty",
+        "tests/test_export.py::test_an_unanswered_spot_check_is_nowhere",
+        "design/tools/app-flows.mjs::our reading is kept back"
+      ]
+    },
+    {
+      "id": "unknown-document",
+      "feature": "An unknown kind of document is never forced into a type",
+      "benefit": "A person names it or sets it aside. A file holding two documents is set aside whole.",
+      "in_demo": true,
+      "image": {
+        "file": "img/unknown-document.png",
+        "dark": "img/unknown-document-dark.png",
+        "alt": "A page that is not clearly one of the four kinds of document, shown to a person who can name its kind or set it aside.",
+        "width": 2628,
+        "height": 1570
+      },
+      "tests": [
+        "tests/test_reader.py::test_something_else_is_never_forced_into_a_type",
+        "tests/test_reader.py::test_two_documents_in_one_file_are_set_aside_whole"
+      ]
+    },
+    {
+      "id": "hidden-words",
+      "feature": "Words hidden in a PDF do not count",
+      "benefit": "Hidden words confirm nothing and the screen says they are there. A line that reads as an instruction is flagged and changes no check.",
+      "in_demo": true,
+      "image": {
+        "file": "img/hidden-words.png",
+        "dark": "img/hidden-words-dark.png",
+        "alt": "An invoice with hidden words: a line above the value says so, and that no value was confirmed from them.",
+        "width": 2628,
+        "height": 1484
+      },
+      "tests": [
+        "tests/test_checks.py::test_hidden_words_do_not_count",
+        "tests/test_reader.py::test_an_instruction_is_a_flag_and_changes_no_state",
+        "tests/test_examples.py::test_one_page_holds_a_line_hidden_on_purpose"
+      ]
+    },
+    {
+      "id": "answer",
+      "feature": "Answer by button or by key",
+      "benefit": "Accept, correct, not on the page or can't read. Shortcut keys can be switched off.",
+      "in_demo": true,
+      "image": {
+        "file": "img/answer.png",
+        "dark": "img/answer-dark.png",
+        "alt": "One line saying why a value is in doubt, and the buttons that settle it, each with its shortcut key: accept it, correct it, not on the page, or cannot read it.",
+        "width": 1896,
+        "height": 470,
+        "wide": true
+      },
+      "tests": [
+        "design/tools/app-flows.mjs::a double press answers one value",
+        "design/tools/app-flows.mjs::the queue says how it was settled",
+        "design/tools/app-flows.mjs::a spot check answered Not on the page",
+        "design/tools/rows.mjs::a copy nobody can confirm is not kept",
+        "design/tools/app-flows.mjs::with keys off a letter alone does nothing"
+      ]
+    },
+    {
+      "id": "change-history",
+      "feature": "Every answer is listed and can be undone",
+      "benefit": "The list shows what each value was, what it became and when, and a reload keeps your place.",
+      "in_demo": true,
+      "image": {
+        "file": "img/change-history.png",
+        "dark": "img/change-history-dark.png",
+        "alt": "The list of changes on a loan file: each answer and each undo, with the value, what it became, who did it and when.",
+        "width": 2602,
+        "height": 1773
+      },
+      "tests": [
+        "design/tools/app-flows.mjs::changes list the undo",
+        "design/tools/app-flows.mjs::undo goes back to the value",
+        "design/tools/app-flows.mjs::a change says what it was, what it became and when",
+        "design/tools/app-flows.mjs::a change carries its time",
+        "design/tools/app-flows.mjs::reload keeps the place"
+      ]
+    },
+    {
+      "id": "whole-document",
+      "feature": "See the whole page, closer or as text",
+      "benefit": "Zoom in and the page goes to the value in question, or read its words as text. A scan's text waits until that document has no spot check left.",
+      "in_demo": true,
+      "image": {
+        "file": "img/whole-document.png",
+        "dark": "img/whole-document-dark.png",
+        "alt": "The payslip zoomed in on the value in question, which is marked, with a switch between the picture of the page and its words as text.",
+        "width": 2628,
+        "height": 1748
+      },
+      "tests": [
+        "design/tools/app-flows.mjs::zoomed, the page is at least twice as wide",
+        "design/tools/app-flows.mjs::a smudge stays unread",
+        "design/tools/app-flows.mjs::a scan's words wait for its spot checks"
+      ]
+    },
+    {
+      "id": "results-download",
+      "feature": "Excel, CSV or JSON, with every exception listed",
+      "benefit": "A value nobody has settled stays empty and marked, and both readings are kept in the exceptions list.",
+      "in_demo": true,
+      "featured": true,
+      "image": {
+        "file": "img/results-download.png",
+        "dark": "img/results-download-dark.png",
+        "alt": "The results of a loan file as a spreadsheet, with tabs for rows, exceptions and changes, and buttons to download Excel, CSV or JSON.",
+        "width": 2602,
+        "height": 1605
+      },
+      "tests": [
+        "tests/test_export.py::test_the_sheets_follow_the_approved_screen",
+        "tests/test_export.py::test_excel_leaves_an_unsettled_value_empty_and_marked",
+        "tests/test_export.py::test_its_two_readings_are_in_exceptions_only",
+        "tests/test_export.py::test_a_planted_formula_stays_text"
+      ]
+    },
+    {
+      "id": "try-a-hard-page",
+      "feature": "Smudge and blur a page yourself",
+      "benefit": "Spoil one of four made-up pages, then see a saved reading of one spoiled version of it and what it flagged.",
+      "in_demo": true,
+      "image": {
+        "file": "img/try-a-hard-page.png",
+        "dark": "img/try-a-hard-page-dark.png",
+        "alt": "A made-up invoice with a smudged total and a blur, beside the saved reading of it that leaves the total blank and says why.",
+        "width": 2602,
+        "height": 1746
+      },
+      "tests": [
+        "tests/test_hard.py::test_there_are_the_four_pages_with_their_pictures",
+        "tests/test_hard.py::test_a_saved_reading_accounts_for_every_value_of_its_page",
+        "design/tools/app-flows.mjs::pressing a dotted number smudges it",
+        "design/tools/app-flows.mjs::the smudged number was left blank"
+      ]
+    },
+    {
+      "id": "accuracy-report",
+      "feature": "The accuracy test is part of the demo",
+      "benefit": "Run on made-up documents held back until the end, by the published models and the demo's own, with every wrong value marked sure listed and what the test cannot tell you.",
+      "in_demo": true,
+      "image": {
+        "file": "img/accuracy-report.png",
+        "dark": "img/accuracy-report-dark.png",
+        "alt": "The accuracy report inside the demo: how many values came out right on documents held back for the test, and how many went to a person.",
+        "width": 2602,
+        "height": 1894
+      },
+      "tests": [
+        "tests/test_figures.py::test_every_value_not_right_is_listed",
+        "tests/test_figures.py::test_the_cases_agree_with_the_counts_of_the_report",
+        "design/tools/app-flows.mjs::report: said"
+      ]
+    },
+    {
+      "id": "privacy",
+      "feature": "The demo takes no files from you",
+      "benefit": "Your answers stay in your own browser. The server is written to take no picture and to store no address; the company hosting it keeps its own logs.",
+      "in_demo": true,
+      "image": {
+        "file": "img/privacy.png",
+        "dark": "img/privacy-dark.png",
+        "alt": "The part of How it works headed What is kept: the demo takes no files, and answers stay in the visitor's own browser.",
+        "width": 789,
+        "height": 391
+      },
+      "tests": [
+        "tests/test_serve.py::test_a_picture_sent_straight_to_the_server",
+        "tests/test_limits.py::test_the_address_is_never_stored",
+        "design/tools/app-flows.mjs::nothing is asked of another host"
+      ]
+    },
+    {
+      "id": "phone-and-laptop",
+      "feature": "Works on a phone and a laptop, light and dark",
+      "benefit": "The review screen keeps the page, the value and the buttons together on a narrow screen.",
+      "in_demo": true,
+      "image": {
+        "file": "img/phone.png",
+        "dark": "img/phone-dark.png",
+        "alt": "The review screen on a phone: the two strips of the pages, the value in two colours and the buttons to answer it.",
+        "width": 832,
+        "height": 1768,
+        "tall": true
+      },
+      "tests": [
+        "tests/test_examples.py::test_every_value_asked_about_has_a_strip_with_the_value_marked_at_both_widths",
+        "tests/test_room.py::test_the_message_after_an_answer_covers_nothing_a_person_needs_on_a_phone",
+        "design/tools/app.mjs::the page scrolls sideways",
+        "tests/test_access.py::test_the_main_screens_have_no_fault_the_checker_can_find"
+      ]
+    },
+    {
+      "id": "live-reading",
+      "feature": "Live reading of a page you spoil yourself",
+      "benefit": "Two models read the page as you spoiled it and flag what they doubt, within a daily allowance.",
+      "in_demo": true,
+      "image": {
+        "file": "img/live-reading.png",
+        "dark": "img/live-reading-dark.png",
+        "alt": "Try a hard page with live reading on: ways to spoil a made-up invoice, a button that reads it, and three live readings left today.",
+        "width": 2602,
+        "height": 1677
+      },
+      "tests": [
+        "tests/test_live.py::test_each_reader_is_told_of_and_then_the_flags",
+        "tests/test_live.py::test_live_reading_is_off_until_it_is_switched_on",
+        "tests/test_limits.py::test_three_readings_a_day_and_then_no_more",
+        "tests/test_serve.py::test_the_events_come_as_lines"
+      ]
+    },
+    {
+      "id": "count-store",
+      "feature": "Choose where the daily limits are counted",
+      "benefit": "A client can keep the counts beside their other data, in a database they already run.",
+      "in_demo": false,
+      "image": {
+        "file": "img/count-store.png",
+        "dark": "img/count-store-dark.png",
+        "alt": "The server's settings for where the day's counts are kept: a file on one machine, a PostgreSQL database shared by several, or Firestore on Google Cloud.",
+        "width": 2020,
+        "height": 708
+      },
+      "not_in_demo": "Not in this demo: choosing where the daily counts are kept. The demo uses Firestore on Google Cloud; a PostgreSQL store is written and was tried on one machine. In a real deployment, you keep them in SQLite on one machine, in PostgreSQL, or in Firestore.",
+      "tests": [
+        "tests/test_postgres.py::test_changes_made_at_the_same_moment_are_all_kept",
+        "tests/test_postgres.py::test_two_machines_cannot_both_take_the_last_of_the_budget"
+      ]
+    },
+    {
+      "id": "own-files",
+      "feature": "Run it on your own files from the command line",
+      "benefit": "It names where the files will go and asks before sending, writes the downloads, and can score them against your own right answers.",
+      "in_demo": false,
+      "image": {
+        "file": "img/own-files.png",
+        "dark": "img/own-files-dark.png",
+        "alt": "The command-line tool before it reads anything: it names the two models and where the files would go, asks, and on no sends nothing.",
+        "width": 2020,
+        "height": 756
+      },
+      "not_in_demo": "Not in this demo: upload of your own documents. Visitor uploads are not built; a command-line tool in the code reads your files instead. In a real deployment, you run it with your own models or keys on the files you choose.",
+      "tests": [
+        "tests/test_own_files.py::test_it_says_where_the_files_go_before_anything_is_sent",
+        "tests/test_own_files.py::test_it_writes_the_results_in_the_named_folder_and_nothing_else",
+        "tests/test_own_files.py::test_each_wrong_value_marked_sure_is_listed"
+      ]
+    },
+    {
+      "id": "swap-model",
+      "feature": "Choose your own two AI models",
+      "benefit": "Claude, a service that speaks the OpenAI way, Cloudflare Workers AI or a model on your own machine, named in settings.",
+      "in_demo": false,
+      "image": {
+        "file": "img/swap-model.png",
+        "dark": "img/swap-model-dark.png",
+        "alt": "The part of How it works headed On your own systems: a command-line tool, and a choice of the two AI models that read.",
+        "width": 766,
+        "height": 340
+      },
+      "not_in_demo": "Not in this demo: choosing the models. In a real deployment, you name two different models and give your own keys.",
+      "tests": [
+        "tests/test_model.py::test_each_provider",
+        "tests/test_model.py::test_what_is_sent"
+      ]
+    },
+    {
+      "id": "own-types",
+      "feature": "A new kind of document is described in a settings file",
+      "benefit": "Its columns, their shapes and the sums that must hold are one short file; the code that reads and checks stays as it is.",
+      "in_demo": false,
+      "image": {
+        "file": "img/own-types.png",
+        "dark": "img/own-types-dark.png",
+        "alt": "The short settings file that describes a payslip, its columns and its sum, beside the values it gives for one payslip.",
+        "width": 2601,
+        "height": 1088
+      },
+      "not_in_demo": "Not in this demo: adding a kind of document. In a real deployment, you add its settings file. The screens and the test runner list the four kinds by name, so adding it to those lists is a separate code change.",
+      "tests": [
+        "tests/test_checks.py::test_a_fifth_type_needs_a_settings_file_and_no_code",
+        "tests/test_reader.py::test_a_fifth_type_is_asked_for_with_its_settings_file_alone",
+        "tests/test_checks.py::test_four_types_hold_exactly_the_agreed_columns"
+      ]
+    },
+    {
+      "id": "webhook",
+      "feature": "Send the results to your own system, signed",
+      "benefit": "The message follows the Standard Webhooks specification, and nothing is sent unless an address is set.",
+      "in_demo": false,
+      "image": {
+        "file": "img/webhook.png",
+        "dark": "img/webhook-dark.png",
+        "alt": "The signed message that carries a loan file's results to another system: its headers, then the values with their state and reason.",
+        "width": 2020,
+        "height": 1140
+      },
+      "not_in_demo": "Not in this demo: sending results to another system. In a real deployment, you set an address and a signing secret, and run one command on a file's JSON download to post it there.",
+      "tests": [
+        "tests/test_webhook.py::test_the_signature_matches_the_standards_own_test_value",
+        "tests/test_webhook.py::test_what_is_sent_is_the_download_with_a_kind_and_a_time",
+        "tests/test_webhook.py::test_off_unless_an_address_is_set"
+      ]
+    }
+  ],
+  "try_note": "Open the bakery's file, settle the 7 values that wait for you (3 doubts and 4 spot checks), and download the spreadsheet. Then open Try a hard page, spoil one of our pages, and watch two AI models read it live, up to three times a day. The demo takes no files from you.",
+  "built": [
+    {
+      "name": "Code",
+      "text": "Python reads and checks the documents; the screens are plain web pages. It comes with about 1,000 tests. Built with Claude Code."
+    },
+    {
+      "name": "Who decides what is sure",
+      "text": "Code, not a model. Any one of these makes a value sure: two readings that agree, a sum that works, or its words on the page. A failed check, or readings that differ, sends it to a person anyway."
+    },
+    {
+      "name": "What the models see",
+      "text": "Pictures of the pages; only the code reads the text inside a PDF. The second model is asked differently and never sees the first answer."
+    },
+    {
+      "name": "Where the demo runs",
+      "text": "Its pages are on Cloudflare. The live reading runs in a container on Google Cloud, with a daily limit for each visitor and for the whole demo."
+    },
+    {
+      "name": "On your own files",
+      "text": "A command-line tool, with two models you name. The review screen opens only the demo's files today. Tried once, on one made-up invoice, with two models on my own computer; not with OpenAI or Azure."
+    },
+    {
+      "name": "Not built in this sample",
+      "text": "Uploading files on a web page, and splitting a PDF that holds two documents. Such a file is set aside whole, for a person."
+    }
+  ],
+  "tested": [
+    "60 documents and 6 files that must be set aside, kept back until the reader was finished. A separate AI agent wrote them and was told not to read the reader's code.",
+    "Hard cases planted three times each, among them smudged values, handwriting beside a figure, missing values, a row cut by a page break, totals that don't add up, dates that can be read two ways, and an instruction to the software.",
+    "Single values right before a person looked, by kind, with the two Claude models: invoices 120 of 120, bank statements 105 of 105, payslips 119 of 120, application forms 148 of 150.",
+    "What the second model was worth: mostly less work for a person. Without it, the demo models would have sent 225 of the 495 single values to a person, not 52; wrong values marked sure would have been 3 either way, though not the same three. With the two Claude models it caught no mistake the code missed, here or on the practice pages, and sent 38 single values to a person, against 25 if one reading were trusted whenever the code found nothing wrong. It stays for slips code can't see, such as two figures swapped, though the Claude runs never showed it catching one.",
+    "What the test can't tell you: a program made the pages, the scans are simulated, and both Claude models come from one maker. Your documents will score differently, so a real project starts by measuring on some of yours.",
+    "One date rule was changed after the Claude models' run. Their figures here are as measured, before the change; the demo models were run after it.",
+    "The screens were checked from phone to laptop widths, in light and dark, with text at twice the size, and on a simulated Android phone; the main ones on a simulated iPhone too. Not tried yet: real scans, a phone in the hand, Firefox, and a screen reader used by a person."
+  ],
+  "blockers": [],
+  "source": {
+    "repo": "https://github.com/hari-mg/doc-extract",
+    "commit": "f1bbeed",
+    "files": [
+      "docs/features.json",
+      "docs/release/release-report.json",
+      "docs/shots/accuracy-report.png",
+      "docs/shots/across-file.png",
+      "docs/shots/answer.png",
+      "docs/shots/blank.png",
+      "docs/shots/change-history.png",
+      "docs/shots/checks.png",
+      "docs/shots/count-store.png",
+      "docs/shots/hero.png",
+      "docs/shots/hidden-words.png",
+      "docs/shots/home.png",
+      "docs/shots/live-reading.png",
+      "docs/shots/own-files.png",
+      "docs/shots/own-types.png",
+      "docs/shots/phone.png",
+      "docs/shots/privacy.png",
+      "docs/shots/reasons.png",
+      "docs/shots/results-download.png",
+      "docs/shots/shots.json",
+      "docs/shots/spot-check.png",
+      "docs/shots/swap-model.png",
+      "docs/shots/try-a-hard-page.png",
+      "docs/shots/two-readings.png",
+      "docs/shots/unknown-document.png",
+      "docs/shots/webhook.png",
+      "docs/shots/whole-document.png",
+      "testset/runs/heldout-demo/figures.json"
+    ],
+    "imported": "2026-12-28"
+  }
+}

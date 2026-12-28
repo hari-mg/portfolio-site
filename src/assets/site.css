@@ -101,6 +101,12 @@ html:not(.js) .vlist{display:none}
 .vlist:has(>:nth-child(5)) button{grid-template-columns:6rem minmax(0,1fr)}
 .vlist:has(>:nth-child(5)) .th{width:6rem}
 .vlist:has(>:nth-child(5)) .tg{display:none}
+/* Six fit a 1280 by 720 screen with pictures of 72 px, under a note one line longer for the live product. */
+.vlist:has(>:nth-child(6)) button{grid-template-columns:4.5rem minmax(0,1fr)}
+.vlist:has(>:nth-child(6)) .th{width:4.5rem}
+/* Seven: closer rows and less space above the heading. */
+.vlist:has(>:nth-child(7)) button{padding-block:5px}
+#work:has(.vlist>:nth-child(7)){padding-top:48px}
 .stage{display:grid;gap:72px}
 .js .stage{grid-template-areas:"p"}
 .js .stage>.vp{grid-area:p}
@@ -166,6 +172,9 @@ picture{display:contents}
 .how li{border-top:2px solid var(--ink);padding-top:16px}
 .how h3{font:600 1.125rem/1.35 var(--font);margin:0 0 8px}
 .how p{margin:0;color:var(--soft)}
+.how.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Under a section heading that has the ink rule already, so these are the thin one. */
+.how.three li{border-top:1px solid var(--rule)}
 
 /* footer */
 .foot{max-width:73.5rem;margin:120px auto 0;padding:40px 0 56px;border-top:1.5px solid var(--rule)}
@@ -211,7 +220,7 @@ picture{display:contents}
 .rep th,.rep td{text-align:left;padding:16px 20px;border-bottom:1px solid var(--rule);vertical-align:top}
 .rep th:first-child,.rep td:first-child{padding-left:0}
 .rep thead th{font-weight:600;font-size:0.875rem;border-bottom:2px solid var(--ink)}
-.rep thead th span{display:block;font-weight:400;color:var(--soft);font-size:0.875rem}
+.rep thead th span{display:block;font-weight:400;color:var(--soft);font-size:0.875rem;text-wrap:balance}
 .rep tbody th{font-weight:500}
 .rep col.c1{width:36%}.rep col.c2{width:14%}.rep col.c3{width:22%}.rep col.c4{width:28%}
 .rep.free col.c1{width:50%}
@@ -248,6 +257,8 @@ picture{display:contents}
 .feat .pic:not(.tall) img{width:100%;height:auto;max-height:30rem;object-fit:cover;object-position:top center}
 /* A tall picture (more than 1.15 times as tall as wide) shows at the size its attributes give, capped at 512 px tall in sample.njk. */
 .feat .pic.tall img{max-width:100%}
+/* A phone screen in two parts: side by side, one under the other on a phone. */
+.two{display:flex;flex-wrap:wrap;gap:16px}
 .feat figcaption{padding-top:8px}
 .feat h3{font:600 1.125rem/1.35 var(--font);margin:0 0 8px}
 .feat p{margin:0;color:var(--soft)}
@@ -297,6 +308,7 @@ picture{display:contents}
   .js .stage{grid-template-areas:none}
   .js .stage>.vp{grid-area:auto}
   .js .vp:not(.on){visibility:visible}
+  .how.three{grid-template-columns:minmax(0,1fr)}
   .feat{grid-template-columns:minmax(0,1fr);gap:16px}
   .feat:has(.pic.tall){grid-template-columns:minmax(0,1fr)}
   /* One column: the picture (cut to its key part at import) shows whole at the column's width. */
@@ -321,7 +333,7 @@ picture{display:contents}
   .rep tbody th{font-weight:600;margin-bottom:4px}
   .rep:not(.free) tbody td:nth-child(2)::before{content:"Target: ";color:var(--soft);font-weight:400}
   .rep td[data-m]::before{content:attr(data-m) ": ";font-weight:500;color:var(--soft)}
-  .rep .met{display:inline;margin-left:8px}
+  .rep .met{display:inline-block;margin-left:8px}
   .rep tfoot tr{border:0}
 }
 /* up to 560px: phone, on the phone scale */

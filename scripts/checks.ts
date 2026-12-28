@@ -167,9 +167,29 @@ export function checkTokens(css: string): string[] {
   return errors;
 }
 
-/** Every sample page says it is a sample with made-up data. */
-export function checkLabel(html: string): string[] {
-  return textOf(html).includes('Sample project with made-up data.') ? [] : ['sample page without the "Sample project with made-up data." label'];
+/** What each kind of page must say about itself, and never what the other kind says. A case study's two lines are
+ * Hari's (2026-12-28: "Live product"). */
+const LABELS: Record<string, string[]> = {
+  sample: ['Sample project with made-up data.'],
+  'case-study': ['Live product, shown with made-up data', 'My own project, not client work.'],
+};
+export function checkLabel(html: string, kind: string): string[] {
+  const text = textOf(html);
+  return Object.entries(LABELS).flatMap(([k, lines]) => lines.flatMap((l) => (text.includes(l) === (k === kind) ? [] : [`${kind} page ${k === kind ? 'without' : 'with'} the "${l}" label`])));
+}
+
+/** A case study has no demo and its code is private (Hari, 2026-12-28: "Yes, keep it private"): nothing on its page
+ * offers either, and nothing links to the live app. */
+export function checkNoDemoOrCode(html: string): string[] {
+  const errors: string[] = [];
+  const said = /\bdemo\b|read the code|code is (?:public|open)|open source|github|\bsample \d/i.exec(textOf(html));
+  if (said) errors.push(`case study says "${said[0]}", but it has no demo or public code and is not a sample`);
+  // Any address of ours but the site's own: the live app is private, and this file is public.
+  if (/[a-z0-9-]\.hariharanmohan\.com/i.test(html)) errors.push('case study names the live app\'s address');
+  // The one way out is the site's own code, in the footer.
+  for (const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']?((?:https?:)?\/\/[^"'\s>]*)/gi))
+    if (m[1] !== 'https://github.com/hari-mg/portfolio-site') errors.push(`case study links out to ${m[1]}`);
+  return errors;
 }
 
 /** D-59 on the built page: every feature appears; each off-demo feature shows its "Not in this demo" line. */
@@ -178,6 +198,7 @@ export function checkFeatures(r: any, html: string): string[] {
   const text = textOf(html);
   for (const f of r.features) {
     if (!html.includes(`data-feature="${f.id}"`)) errors.push(`${r.slug}: feature "${f.id}" is not on the page`);
+    if (f.image2 && !plainQuotes(unescapeHtml(html)).includes(plainQuotes(f.image2.alt))) errors.push(`${r.slug}: feature "${f.id}" is missing its second picture`);
     // Spaces collapsed: a tag inside the line (the bold "Not in this demo:") becomes a space in textOf.
     if (f.not_in_demo && !plainQuotes(text).replace(/\s+/g, ' ').includes(plainQuotes(f.not_in_demo).replace(/\s+/g, ' '))) errors.push(`${r.slug}: feature "${f.id}" has something the demo leaves out, but its "Not in this demo" line is missing`);
   }

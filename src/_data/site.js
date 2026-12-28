@@ -13,6 +13,7 @@ export default {
   analytics: process.env.SITE_ANALYTICS === '1',
   codeUrl: process.env.SITE_CODE_URL ?? '',
   sampleNote: 'Sample projects with made-up data, each designed, built and tested end to end. A tick marks a result that held in every test case, on the model each case study names.',
+  productNote: 'Agam is my own live product: private, so shown in pictures with made-up data.',
   facts: [
     { key: 'Product', line: 'About 5 years: Provakil, then Avanti Finance', proof: 'Provakil from 2021, software for enterprise legal teams. Then Avanti Finance, a fintech lender in India: Senior Product Manager from April 2025 to November 2026, on systems that risk and operations teams use every day.' },
     { key: 'Design', line: 'B.Arch, IIT Kharagpur; I design each build', proof: "Trained as an architect. At Provakil I designed a low-code configurator that cut client deployment time by 75%. Each sample's screens are my own design." },

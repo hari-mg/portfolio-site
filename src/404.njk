@@ -14,7 +14,7 @@ nav:
 <h1>This page does not exist.</h1>
 <p><a class="link" href="/">Go to the home page</a></p>
 {%- if samples.count %}
-<h2>The samples</h2>
-<ul class="plain">{% for s in samples.listed %}<li><a class="link" href="/samples/{{ s.slug }}/">Sample {{ s.number }}: {{ s.title }}</a></li>{% endfor %}</ul>
+<h2>The samples{% if samples.products %} and a live product{% endif %}</h2>
+<ul class="plain">{% for s in samples.listed %}<li><a class="link" href="/samples/{{ s.slug }}/">{{ 'Sample ' + s.number if s.number else 'Live product' }}: {{ s.title }}</a></li>{% endfor %}</ul>
 {%- endif %}
 </section>

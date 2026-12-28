@@ -5,8 +5,8 @@
 // pictures, sideways scroll and errors, with one screen kept of each. iPhone, in light and dark: one screen of each
 // page. It reports what it saw; someone still looks at the pictures (review-shots/phones/).
 // Not covered: a real phone in the hand, Samsung Internet, older iOS. The emulator's network drops now and then
-// (2026-12-27), and a frozen connection stays frozen until Chrome
-// restarts, so a round with a loading problem is run once more in a fresh Chrome, and the first try is printed too.
+// (2026-12-27), and a frozen connection stays frozen until Chrome restarts, so a round with a loading problem, or in
+// which Chrome did not open the site, is run once more in a fresh Chrome, and the first try is printed too.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -30,12 +30,14 @@ const say = (bad: boolean, line: string) => { if (bad) problems++; console.log(`
 async function android() {
   const sdk = [process.env.ANDROID_HOME, '/opt/homebrew/share/android-commandlinetools'].find((d) => d && existsSync(`${d}/emulator/emulator`));
   if (!sdk) return say(true, 'Android: no emulator found (set ANDROID_HOME)');
-  const adb = (...a: string[]) => run(`${sdk}/platform-tools/adb`, ...a);
+  // Its own emulator on its own port, named in every command: another session may run one of its own (2026-12-28).
+  const own = 'emulator-5580';
+  const adb = (...a: string[]) => run(`${sdk}/platform-tools/adb`, '-s', own, ...a);
   const sh = (...a: string[]) => adb('shell', ...a).toString().trim();
-  if (/^\S+\s+device$/m.test(adb('devices').toString())) return say(true, 'Android: an emulator is already running, perhaps for another session; stopped here');
+  if (run(`${sdk}/platform-tools/adb`, 'devices').toString().includes(own)) return say(true, `Android: ${own} is already running, perhaps this check in another window; stopped here`);
   const avd = process.env.ANDROID_AVD ?? run(`${sdk}/emulator/emulator`, '-list-avds').toString().trim().split('\n').pop()!;
   // Read-only: nothing done here is kept on the phone.
-  const emulator = spawn(`${sdk}/emulator/emulator`, ['-avd', avd, '-read-only', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-load'], { stdio: 'ignore' });
+  const emulator = spawn(`${sdk}/emulator/emulator`, ['-avd', avd, '-port', '5580', '-read-only', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-load'], { stdio: 'ignore' });
   try {
     for (let i = 0; ; i++) { try { if (sh('getprop', 'sys.boot_completed') === '1') break; } catch { /* not up yet */ } if (i > 60) throw new Error('the emulator did not start in two minutes'); await wait(2000); }
     const port = new URL(site).port;
@@ -43,19 +45,23 @@ async function android() {
     sh('am', 'set-debug-app', '--persistent', 'com.android.chrome');
     sh("echo 'chrome --disable-fre --no-first-run --disable-features=PrivacySandboxSettings4' > /data/local/tmp/chrome-command-line");
     sh('pm', 'grant', 'com.android.chrome', 'android.permission.POST_NOTIFICATIONS'); // else its pop-up covers the pictures
-    adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote');
+    const devtools = `http://127.0.0.1:${adb('forward', 'tcp:0', 'localabstract:chrome_devtools_remote').toString().trim()}`;
+    // Its network comes up some seconds after the phone does (2026-12-27); a build folder needs none.
+    for (let i = 0; !folder && i < 30 && !/VALIDATED/.test(sh('dumpsys', 'connectivity')); i++) await wait(1000);
     for (const [mode, text, night] of [['light', '1.0', 'no'], ['dark', '1.0', 'yes'], ['large-text', '2.0', 'no']] as const) for (let go = 1; go <= 2; go++) {
       sh('am', 'force-stop', 'com.android.chrome'); sh('wm', 'density', 'reset');
       sh('settings', 'put', 'system', 'font_scale', text); sh('cmd', 'uimode', 'night', night); await wait(1500);
       sh('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `${site}/`, 'com.android.chrome');
       let up = false;
-      for (let i = 0; i < 30 && !up; i++) { await wait(1000); up = await fetch('http://127.0.0.1:9333/json/list').then((r) => r.text()).then((t) => t.includes(new URL(site).host), () => false); }
+      for (let i = 0; i < 30 && !up; i++) { await wait(1000); up = await fetch(`${devtools}/json/list`).then((r) => r.text()).then((t) => t.includes(new URL(site).host), () => false); }
       await wait(1500);
-      const browser = await chromium.connectOverCDP('http://127.0.0.1:9333');
+      const browser = await chromium.connectOverCDP(devtools).catch(() => null);
+      const again = (why: string) => console.log(`again   ${why}; running this round once more in a fresh Chrome`);
+      if (!browser) { if (go === 1) { again(`Android ${mode}: Chrome did not answer`); continue; } throw new Error(`Android ${mode}: Chrome did not answer`); }
       const tab = () => browser.contexts()[0]!.pages().find((p) => p.url().startsWith(site));
       for (let i = 0; i < 20 && !tab(); i++) await wait(500);
       const page = tab();
-      if (!page) throw new Error(`Android ${mode}: Chrome did not open ${site}`);
+      if (!page) { await browser.close(); if (go === 1) { again(`Android ${mode}: Chrome did not open ${site}`); continue; } throw new Error(`Android ${mode}: Chrome did not open ${site}, twice`); }
       await page.emulateMedia({ colorScheme: null }); // Playwright forces light unless told to leave the phone's own
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String(e)));
@@ -64,23 +70,27 @@ async function android() {
         errors.length = 0;
         const r = await page.goto(site + path, { timeout: 15_000 }).then(() => page.evaluate(async () => {
           for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((d) => setTimeout(d, 60)); }
-          const missing = () => [...document.images].filter((i) => i.offsetParent && !(i.complete && i.naturalWidth)).length;
-          for (let k = 0; k < 25 && missing(); k++) await new Promise((d) => setTimeout(d, 200));
+          const waiting = () => [...document.images].filter((i) => i.offsetParent && !(i.complete && i.naturalWidth));
+          const missing = () => waiting().map((i) => `${(i.currentSrc || i.src).split('/').pop()}${i.currentSrc ? '' : ' (never asked for)'}`);
+          const from = performance.now(), late = missing();
+          // A phone just started skips lazy pictures passed in 60 ms (2026-12-28), so stop at each one, as a reader does.
+          for (let k = 0; k < 100 && waiting().length; k++) { waiting()[k % waiting().length]!.scrollIntoView({ block: 'center' }); await new Promise((d) => setTimeout(d, 200)); }
+          const took = Math.round((performance.now() - from) / 1000);
           scrollTo(0, 0);
-          return { missing: missing(), side: [...document.querySelectorAll('body *')].filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length, dark: matchMedia('(prefers-color-scheme: dark)').matches, text: getComputedStyle(document.querySelector('main p')!).fontSize };
+          return { missing: missing().length, slow: took >= 5 ? `${late.length} pictures (${late.slice(0, 3).join(', ')}) took ${took} s after the scroll, ` : '', side: [...document.querySelectorAll('body *')].filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length, dark: matchMedia('(prefers-color-scheme: dark)').matches, text: getComputedStyle(document.querySelector('main p')!).fontSize };
         }), (e: Error) => e.message.split('\n')[0]!);
         const loading = typeof r === 'string' || r.missing > 0;
         const px = typeof r === 'string' ? 0 : parseFloat(r.text);
         if (mode === 'light') normal[path] = px;
         const small = mode === 'large-text' && px < normal[path]! * 1.2;
         seen.push({ loading, bad: loading || small || typeof r === 'string' || r.side > 0 || errors.length > 0 || r.dark !== (mode === 'dark'),
-          line: `Android ${mode} ${name(path)}: ${typeof r === 'string' ? r : `${r.missing} pictures missing, ${r.side} parts off the side, text ${r.text}${small ? `, not larger than the normal ${normal[path]}px` : ''}`}${errors.length ? `, ${errors[0]}` : ''}` });
+          line: `Android ${mode} ${name(path)}: ${typeof r === 'string' ? r : `${r.slow}${r.missing} pictures missing, ${r.side} parts off the side, text ${r.text}${small ? `, not larger than the normal ${normal[path]}px` : ''}`}${errors.length ? `, ${errors[0]}` : ''}` });
         if (loading && go === 1) break; // frozen: no use trying the other pages before Chrome restarts
         await wait(300); writeFileSync(`${OUT}/android-${mode}-${name(path)}.png`, adb('exec-out', 'screencap', '-p'));
       }
       await browser.close();
       const frozen = seen.find((x) => x.loading);
-      if (frozen && go === 1) { console.log(`again   ${frozen.line}; running this round once more in a fresh Chrome`); continue; }
+      if (frozen && go === 1) { again(frozen.line); continue; }
       for (const x of seen) say(x.bad, x.line);
       break;
     }

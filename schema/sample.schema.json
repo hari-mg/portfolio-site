@@ -251,6 +251,16 @@
           "type": "string",
           "minLength": 10,
           "description": "A note on the demo model's run, shown under the table"
+        },
+        "table_note": {
+          "type": "string",
+          "minLength": 10,
+          "description": "The table's last line, where the usual one about the public demo's model would be wrong (sample 6)"
+        },
+        "misses_note": {
+          "type": "string",
+          "minLength": 10,
+          "description": "What the misses list holds, where it is not every case a model got wrong (sample 6)"
         }
       }
     },
@@ -268,7 +278,6 @@
           "id",
           "feature",
           "benefit",
-          "in_demo",
           "tests"
         ],
         "properties": {
@@ -295,6 +304,10 @@
           },
           "image": {
             "$ref": "#/$defs/image"
+          },
+          "image2": {
+            "$ref": "#/$defs/image",
+            "description": "A second picture of the same feature, shown before the first (a phone screen in two parts)"
           },
           "video": {
             "type": "object",
@@ -339,6 +352,9 @@
           }
         ],
         "if": {
+          "required": [
+            "in_demo"
+          ],
           "properties": {
             "in_demo": {
               "const": false
@@ -352,6 +368,26 @@
         }
       }
     },
+    "label": { "const": "Live product, shown with made-up data", "description": "A case study's own label, in place of the samples' one (Hari, 2026-12-28)" },
+    "label_note": { "const": "My own project, not client work.", "description": "The line under the label" },
+    "why_no_demo": { "type": "string", "minLength": 20, "maxLength": 220, "description": "Why there is nothing to try, over the pictures" },
+    "choices_title": { "type": "string", "minLength": 3, "maxLength": 60 },
+    "choices": {
+      "type": "array",
+      "description": "What was decided and why",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "text"],
+        "properties": {
+          "name": { "type": "string", "minLength": 3, "maxLength": 60 },
+          "text": { "type": "string", "minLength": 10, "maxLength": 200 }
+        }
+      }
+    },
+    "made": { "type": "string", "minLength": 20, "description": "How it was made, in one paragraph (built[] holds named facts, so it cannot carry this without rewording it)" },
     "try_note": {
       "type": "string"
     },
@@ -428,7 +464,47 @@
       "then": {
         "required": [
           "number"
-        ]
+        ],
+        "properties": {
+          "label": false,
+          "label_note": false,
+          "why_no_demo": false,
+          "choices_title": false,
+          "choices": false,
+          "made": false,
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "in_demo"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "required": ["label", "label_note", "why_no_demo", "choices_title", "choices", "made"],
+        "properties": {
+          "number": false,
+          "demo_url": false,
+          "code_url": false,
+          "guarantees": false,
+          "report": false,
+          "film": false,
+          "built": false,
+          "try_note": false,
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "in_demo": false,
+                "not_in_demo": false
+              }
+            }
+          }
+        }
       }
     }
   ],

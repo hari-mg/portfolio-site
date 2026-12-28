@@ -20,10 +20,10 @@
 {%- if samples.preview %}
 <p class="label" data-preview>Preview with real sample content. Samples that are not live yet are shown here; this build is never released.</p>{% endif %}
 {%- if label %}
-<p class="label">{{ label }}</p>{% endif %}
+<p class="label">{{ label }}{% if labelNote %}<br>{{ labelNote }}{% endif %}</p>{% endif %}
 <div class="top">
 <a class="mark" href="/">{{ site.name }}</a>
-<nav aria-label="Main">{% for item in nav %}{#- "Samples" points at the samples section, which exists only once a sample is listed. "Try the demo" takes the page's own sample's demo: front matter is worked out once per template, not per page. #}{% set href = (s.demo_url if (item.demo and s) else item.href) %}{% if href and not (item.work and not samples.count) %}<a href="{{ href }}"{% if item.cls %} class="{{ item.cls }}"{% endif %}>{{ item.text }}</a>{% endif %}{% endfor %}</nav>
+<nav aria-label="Main">{% for item in nav %}{#- "Samples" points at the samples section, which exists only once a sample is listed. "Try the demo" takes the page's own sample's demo: front matter is worked out once per template, not per page. #}{% set href = (s.demo_url if (item.demo and s) else item.href) %}{% if href and not (item.work and not samples.count) %}<a href="{{ href }}"{% if item.cls %} class="{{ item.cls }}"{% endif %}>{{ item.live if (item.live and s and s.kind == 'case-study') else item.text }}</a>{% endif %}{% endfor %}</nav>
 <div class="theme" role="group" aria-label="Theme"><button type="button" value="system" aria-pressed="true">Auto</button><button type="button" value="light" aria-pressed="false">Light</button><button type="button" value="dark" aria-pressed="false">Dark</button></div>
 </div>
 </header>
@@ -33,7 +33,9 @@
 <footer class="foot">
 {%- if footHire %}
 <p class="hire">{{ site.hire }}</p>{% endif %}
-<p class="fine">{{ site.fine }}</p>
+{#- The line is about the samples, so a live product's page leaves it out. #}
+{%- if not s or s.kind == 'sample' %}
+<p class="fine">{{ site.fine }}</p>{% endif %}
 {%- if site.analytics %}
 <p class="fine">{{ site.privacy }}</p>{% endif %}
 {%- if site.codeUrl %}
